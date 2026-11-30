@@ -16,6 +16,9 @@ frontend/coverage/
 frontend/*.tsbuildinfo
 frontend/vite.config.js
 frontend/vite.config.d.ts
+/docs/assets/
+/docs/index.html
+/docs/favicon.svg
 *.log
 .idea/
 .vscode/

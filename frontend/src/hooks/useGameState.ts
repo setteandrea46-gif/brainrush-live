@@ -2,6 +2,7 @@ import { Client } from '@stomp/stompjs'
 import { useEffect, useRef, useState } from 'react'
 import { getSnapshot } from '../lib/api'
 import type { GameSnapshot } from '../lib/types'
+import { createStaticDemoSnapshot } from '../lib/staticDemo'
 
 export function useGameState(){
   const [snapshot,setSnapshot]=useState<GameSnapshot|null>(null)
@@ -10,6 +11,12 @@ export function useGameState(){
   useEffect(()=>{
     let alive=true
     const accept=(next:GameSnapshot)=>{if(alive&&next.version>version.current){version.current=next.version;setSnapshot(next)}}
+    if(import.meta.env.VITE_STATIC_DEMO==='true'){
+      const startedAt=Date.now()
+      const publish=()=>accept(createStaticDemoSnapshot(startedAt,Date.now()))
+      publish();const timer=window.setInterval(publish,250)
+      return()=>{alive=false;window.clearInterval(timer)}
+    }
     getSnapshot().then(accept).catch(()=>undefined)
     const protocol=location.protocol==='https:'?'wss':'ws'
     const client=new Client({brokerURL:`${protocol}://${location.host}/ws`,reconnectDelay:2000,heartbeatIncoming:10000,heartbeatOutgoing:10000,
