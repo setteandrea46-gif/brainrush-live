@@ -66,3 +66,6 @@ brainrush:
     live-chat-id: ${YOUTUBE_LIVE_CHAT_ID:}
     bot-messages-enabled: ${YOUTUBE_BOT_MESSAGES_ENABLED:false}
     token-encryption-key: ${TOKEN_ENCRYPTION_KEY:}
+  streamer-bot:
+    url: ${STREAMERBOT_WS_URL:ws://127.0.0.1:8081/}
+    auto-connect: ${STREAMERBOT_AUTO_CONNECT:true}

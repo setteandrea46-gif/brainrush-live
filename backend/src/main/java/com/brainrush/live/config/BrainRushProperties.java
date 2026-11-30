@@ -3,7 +3,7 @@ package com.brainrush.live.config;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @ConfigurationProperties(prefix = "brainrush")
-public record BrainRushProperties(String mode, Admin admin, Game game, Youtube youtube) {
+public record BrainRushProperties(String mode, Admin admin, Game game, Youtube youtube, StreamerBot streamerBot) {
     public record Admin(String username, String password) {}
     public record Game(
             int questionIntroSeconds,
@@ -24,4 +24,5 @@ public record BrainRushProperties(String mode, Admin admin, Game game, Youtube y
             String liveChatId,
             boolean botMessagesEnabled,
             String tokenEncryptionKey) {}
+    public record StreamerBot(String url, boolean autoConnect) {}
 }

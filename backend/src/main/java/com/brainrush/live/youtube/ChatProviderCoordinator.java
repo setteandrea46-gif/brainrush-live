@@ -1,11 +1,11 @@
 package com.brainrush.live.youtube;
 
-import com.brainrush.live.config.BrainRushProperties;import com.brainrush.live.service.AnswerProcessingService;
-import org.springframework.boot.context.event.ApplicationReadyEvent;import org.springframework.context.event.EventListener;import org.springframework.stereotype.Component;
+import com.brainrush.live.config.BrainRushProperties;import com.brainrush.live.service.AnswerProcessingService;import com.brainrush.live.streamerbot.StreamerBotChatProvider;
+import jakarta.annotation.PostConstruct;import org.springframework.stereotype.Component;
 
 @Component
 public class ChatProviderCoordinator {
-    private final BrainRushProperties props;private final YouTubeChatProvider youtube;private final AnswerProcessingService answers;
-    public ChatProviderCoordinator(BrainRushProperties props,YouTubeChatProvider youtube,AnswerProcessingService answers){this.props=props;this.youtube=youtube;this.answers=answers;}
-    @EventListener(ApplicationReadyEvent.class) public void start(){if(!"DEMO".equalsIgnoreCase(props.mode()))youtube.start(answers::process);}
+    private final BrainRushProperties props;private final StreamerBotChatProvider streamerBot;private final AnswerProcessingService answers;
+    public ChatProviderCoordinator(BrainRushProperties props,StreamerBotChatProvider streamerBot,AnswerProcessingService answers){this.props=props;this.streamerBot=streamerBot;this.answers=answers;streamerBot.configure(answers::process);}
+    @PostConstruct public void start(){if(props.streamerBot().autoConnect())streamerBot.connect();}
 }

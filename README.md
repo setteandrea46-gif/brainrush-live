@@ -4,11 +4,11 @@
 
 BrainRush non cambia più gioco automaticamente. Apri `http://localhost:8080/admin`, scegli una sola modalità e premi **PLAY**. Il backend continua a generare domande esclusivamente per quella modalità finché non premi **PAUSA**, **STOP** oppure selezioni un altro gioco e premi nuovamente **PLAY**. STOP arresta il gioco ma non OBS e non la diretta YouTube.
 
-La dashboard italiana include anteprima verticale, soluzione riservata all'amministratore, controlli del round, configurazione persistente di countdown/tolleranza/punteggi, feed delle risposte, classifica e stato OAuth YouTube. I punteggi predefiniti sono 7/5/3/1; un errore vale zero e lo stesso spettatore può riprovare.
+La dashboard italiana include anteprima verticale, soluzione riservata all'amministratore, controlli del round, configurazione persistente di countdown/tolleranza/punteggi, feed delle risposte, classifica e stato Streamer.bot. I punteggi predefiniti sono 7/5/3/1; un errore vale zero e lo stesso spettatore può riprovare.
 
-La modalità LIVE usa `authorDetails.channelId`, `displayName` e `profileImageUrl` dell'API ufficiale. Il fallback `liveChatMessages.list` rispetta `pollingIntervalMillis`; OAuth e selezione della live non vengono riavviati quando cambia il gioco. L'integrazione reale deve essere verificata con credenziali e una live non in elenco del proprietario del canale.
+La modalità LIVE riceve `YouTube.Message` dal server WebSocket locale di Streamer.bot. L'evento fornisce identificativo YouTube stabile, nome, fotografia, testo, ID e timestamp del messaggio; BrainRush li inoltra alla stessa pipeline transazionale di risposte, punteggi, animazioni e classifica. Non servono Google Cloud né OAuth in BrainRush.
 
-BrainRush Live è una piattaforma multigioco verticale 9:16 per YouTube Live e OBS. Include `MATH_CHALLENGE`, `GUESS_THE_FLAG`, `GUESS_THE_CAREER`, `GUESS_THE_PLAYER` e `GUESS_THE_CLUB`, tutte governate dallo stesso motore server-authoritative. React visualizza snapshot versionati ricevuti via WebSocket; la modalità DEMO funziona senza credenziali Google e usa la stessa pipeline delle risposte reali.
+BrainRush Live è una piattaforma multigioco verticale 9:16 per YouTube Live e OBS. Include `MATH_CHALLENGE`, `GUESS_THE_FLAG`, `GUESS_THE_CAREER`, `GUESS_THE_PLAYER` e `GUESS_THE_CLUB`, tutte governate dallo stesso motore server-authoritative. React visualizza snapshot versionati ricevuti via WebSocket; la modalità DEMO resta separata dai dati reali.
 
 ## Avvio rapido su Windows 11
 
@@ -79,7 +79,7 @@ Per sviluppo simultaneo: `powershell -ExecutionPolicy Bypass -File scripts\dev.p
 
 ## Configurazione
 
-Copiare `.env.example` in `.env`. Spring importa realmente `../.env` quando il processo parte dalla cartella `backend`, come fanno gli script. Le variabili principali sono `APP_PORT`, `DATABASE_PATH`, `GAME_MODE`, credenziali admin e variabili Google. `APP_HOST` resta `127.0.0.1` per impostazione predefinita.
+Copiare `.env.example` in `.env`. Spring importa realmente `../.env` quando il processo parte dalla cartella `backend`, come fanno gli script. Le variabili principali sono `APP_PORT`, `DATABASE_PATH`, `GAME_MODE`, credenziali admin e `STREAMERBOT_WS_URL`. `APP_HOST` resta `127.0.0.1` per impostazione predefinita.
 
 Per generare una chiave AES-256 per i token OAuth:
 
@@ -91,17 +91,14 @@ $bytes = New-Object byte[] 32
 
 Inserire il risultato in `TOKEN_ENCRYPTION_KEY`. Senza chiave il token rimane solo in memoria e va ripetuta l'autorizzazione dopo il riavvio.
 
-## Google Cloud e YouTube
+## Streamer.bot e chat YouTube
 
-1. Creare un progetto in Google Cloud Console e abilitare **YouTube Data API v3**.
-2. Configurare la schermata consenso OAuth e creare credenziali **Web application**.
-3. Aggiungere `http://localhost:8080/api/youtube/oauth/callback` agli URI di reindirizzamento autorizzati.
-4. Impostare `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_REDIRECT_URI` e `GAME_MODE=LIVE` in `.env`.
-5. Avviare con `start.bat`, aprire l'URL restituito da `GET /api/youtube/oauth/url` come amministratore, autorizzare il canale e selezionare una live attiva tramite `GET /api/youtube/broadcasts` e `POST /api/youtube/select`.
+1. Collegare il canale YouTube in Streamer.bot.
+2. Avviare il server WebSocket di Streamer.bot su `ws://127.0.0.1:8081/`; l'autenticazione può restare disabilitata perché il servizio ascolta soltanto in locale.
+3. Avviare BrainRush con `start.bat`: lo script imposta `GAME_MODE=LIVE` e l'indirizzo WebSocket.
+4. Aprire `/admin` e verificare lo stato **CONNESSO · YOUTUBE.MESSAGE**. I pulsanti consentono connessione, riconnessione e disconnessione; gli ultimi messaggi ricevuti sono visibili nello stesso riquadro.
 
-Lo scope predefinito è `youtube.readonly`. I messaggi bot restano disabilitati. Il provider implementato usa esclusivamente `liveChatMessages.list`, rispetta `pollingIntervalMillis`, conserva `nextPageToken`, deduplica per message ID e usa backoff esponenziale con jitter per 401/403/429 e guasti temporanei. Google raccomanda `streamList`; il relativo client gRPC Java non è ancora incluso in questa release, quindi è dichiarato esplicitamente tra le limitazioni.
-
-Ogni chiamata `liveChatMessages.list` costa 5 unità; il default Google è normalmente 10.000 unità/giorno. Non ridurre l'intervallo indicato dall'API. Le quote si azzerano a mezzanotte Pacific Time e sono visibili nella Cloud Console.
+BrainRush invia la richiesta WebSocket `Subscribe` per la categoria `YouTube` e l'evento `Message`, effettua riconnessione automatica con backoff e conserva al massimo 30 messaggi nella memoria della dashboard. La deduplicazione persistente continua a usare l'`eventId` originale.
 
 ## Prima live non in elenco
 
@@ -134,14 +131,11 @@ Coprono generazione matematica, formati numerici equivalenti, normalizzazione Un
 - **Porta 8080 occupata:** impostare `APP_PORT`; aggiornare URL OBS e redirect OAuth.
 - **Overlay senza dati:** controllare `logs/brainrush.log` e `/actuator/health` (richiede credenziali admin).
 - **Audio assente in OBS:** abilitare “Control audio via OBS” e interagire una volta con la sorgente.
-- **403 YouTube:** verificare canale autorizzato, chat attiva, scope e stato della live.
-- **429/quota:** attendere il backoff; non riavviare ripetutamente il polling.
-- **Token non persiste:** configurare una chiave Base64 di esattamente 32 byte.
+- **Streamer.bot disconnesso:** verificare che Streamer.bot sia aperto e che il server WebSocket ascolti su `127.0.0.1:8081`.
+- **Nessun messaggio:** verificare che la diretta sia monitorata da Streamer.bot e che la chat YouTube sia abilitata.
 
 ## Limitazioni note della release
 
-- `streamList` gRPC non è ancora implementato: è attivo il fallback ufficiale `list` conforme al polling interval.
-- L'interfaccia OAuth è esposta via API e documentata, ma il pulsante completo “Connect YouTube” nella UI Settings è ancora da collegare.
 - I preset personalizzati, la votazione della modalità, l’Overlay Designer completo e le operazioni CRUD del Content Manager non sono ancora completi; `/content` espone oggi la dashboard sanitaria reale.
 - Classifiche separate mensili/per-modalità, badge persistenti, esportazione CSV e cancellazione privacy non hanno ancora tutti gli endpoint operativi.
 - Le varianti Career (progressiva, reverse, missing club, logos only), le trasformazioni fotografiche e gli eventi World Tour/Football Marathon non sono ancora implementati.
@@ -152,7 +146,5 @@ Coprono generazione matematica, formati numerici equivalenti, normalizzazione Un
 
 ## Riferimenti ufficiali
 
-- [YouTube Live Chat list](https://developers.google.com/youtube/data/live/reference/rest/v3/liveChatMessages/list)
-- [YouTube Live Chat streamList](https://developers.google.com/youtube/data/live/reference/rest/v3/liveChatMessages/streamList)
-- [OAuth 2.0 per web server](https://developers.google.com/identity/protocols/oauth2/web-server)
-- [Calcolo quota YouTube](https://developers.google.com/youtube/v3/determine_quota_cost)
+- [Streamer.bot WebSocket Subscribe](https://docs.streamer.bot/api/websocket/requests/subscribe)
+- [Evento YouTube.Message](https://docs.streamer.bot/api/websocket/events/youtube/message)

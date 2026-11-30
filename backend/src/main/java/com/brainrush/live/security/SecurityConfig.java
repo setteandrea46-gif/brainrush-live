@@ -17,6 +17,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/youtube/oauth/callback").permitAll()
                         .requestMatchers("/admin","/settings","/analytics","/content","/api/admin/**","/api/settings/**","/api/analytics/**","/actuator/**").hasRole("ADMIN")
                         .requestMatchers("/api/youtube/**").hasRole("ADMIN")
+                        .requestMatchers("/api/streamerbot/**").hasRole("ADMIN")
                         .anyRequest().permitAll())
                 .httpBasic(Customizer.withDefaults()).build();
     }

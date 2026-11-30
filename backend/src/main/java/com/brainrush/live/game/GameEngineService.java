@@ -8,7 +8,7 @@ import com.brainrush.live.service.LeaderboardService;
 import com.brainrush.live.service.GameRotationService;
 import com.brainrush.live.service.GameConfigurationService;
 import com.brainrush.live.service.RuntimeSettingsService;
-import com.brainrush.live.youtube.YouTubeChatProvider;
+import com.brainrush.live.streamerbot.StreamerBotChatProvider;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -40,7 +40,7 @@ public class GameEngineService {
     private final ContentUsageHistoryRepository usageHistory;
     private final LeaderboardService leaderboardService;
     private final SimpMessagingTemplate messaging;
-    private final YouTubeChatProvider youtubeChat;
+    private final StreamerBotChatProvider streamerBot;
     private final ObjectMapper json;
     private final TransactionTemplate transactions;
     private final RuntimeSettingsService runtimeSettings;
@@ -52,10 +52,11 @@ public class GameEngineService {
 
     public GameEngineService(BrainRushProperties properties,GameModeRegistry providers,GameRotationService rotation,GameConfigurationService configurations,GameSessionRepository sessions,
                              QuestionRepository questionRepository,GameRoundRepository rounds,PlayerAnswerRepository answers,ContentUsageHistoryRepository usageHistory,
-                             LeaderboardService leaderboardService,SimpMessagingTemplate messaging,YouTubeChatProvider youtubeChat,ObjectMapper json,PlatformTransactionManager transactionManager,RuntimeSettingsService runtimeSettings){
+                             LeaderboardService leaderboardService,SimpMessagingTemplate messaging,StreamerBotChatProvider streamerBot,ObjectMapper json,PlatformTransactionManager transactionManager,RuntimeSettingsService runtimeSettings){
         this.properties=properties;this.providers=providers;this.rotation=rotation;this.configurations=configurations;this.sessions=sessions;this.questionRepository=questionRepository;
-        this.rounds=rounds;this.answers=answers;this.usageHistory=usageHistory;this.leaderboardService=leaderboardService;this.messaging=messaging;this.youtubeChat=youtubeChat;this.json=json;this.transactions=new TransactionTemplate(transactionManager);this.runtimeSettings=runtimeSettings;
+        this.rounds=rounds;this.answers=answers;this.usageHistory=usageHistory;this.leaderboardService=leaderboardService;this.messaging=messaging;this.streamerBot=streamerBot;this.json=json;this.transactions=new TransactionTemplate(transactionManager);this.runtimeSettings=runtimeSettings;
         snapshot=GameSnapshot.waiting(isDemo());
+        streamerBot.onStatusChange(this::publish);
     }
 
     @EventListener(ApplicationReadyEvent.class)
@@ -160,7 +161,7 @@ public class GameEngineService {
 
     public GameSnapshot publish(){
         var now=Instant.now();
-        if(runtime==null){snapshot=new GameSnapshot(version.incrementAndGet(),"",GameState.WAITING,0,GameMode.MATH_CHALLENGE,"","","",null,null,null,"{}",now,now,null,SpecialEvent.NONE,isDemo(),isDemo(),isDemo()?"MOCK_CONNECTED":"DISCONNECTED",0,null,List.of(),OverlaySettings.defaults());}
+        if(runtime==null){snapshot=new GameSnapshot(version.incrementAndGet(),"",GameState.WAITING,0,GameMode.MATH_CHALLENGE,"","","",null,null,null,"{}",now,now,null,SpecialEvent.NONE,isDemo(),isDemo()||"CONNECTED".equals(connectionStatus()),connectionStatus(),0,null,List.of(),OverlaySettings.defaults());}
         else{
             var q=runtime.round==null?null:runtime.round.getQuestion();
             boolean reveal=runtime.state==GameState.REVEAL||runtime.state==GameState.WINNER||runtime.state==GameState.LEADERBOARD||runtime.state==GameState.NEXT_ROUND;
@@ -169,7 +170,7 @@ public class GameEngineService {
         }
         messaging.convertAndSend("/topic/game",snapshot);return snapshot;
     }
-    private String connectionStatus(){return isDemo()?"MOCK_CONNECTED":youtubeChat.status();}
+    private String connectionStatus(){return isDemo()?"MOCK_CONNECTED":streamerBot.status();}
     private String write(Object value){try{return json.writeValueAsString(value);}catch(Exception ex){throw new IllegalStateException(ex);}}
     private static final class RuntimeState{
         final GameSession session;final GameRound round;GameState state;Instant phaseStarted;Instant phaseEnds;LeaderboardEntry winner;long pausedRemaining;
