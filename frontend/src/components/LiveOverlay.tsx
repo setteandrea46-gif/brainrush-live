@@ -3,26 +3,38 @@ import { Crown,MessageCircle,Radio,Signal,SignalZero,Sparkles,Trophy,Zap } from 
 import { useGameState } from '../hooks/useGameState'
 import { useCountdown } from '../hooks/useCountdown'
 import { useGameAudio } from '../hooks/useGameAudio'
+import type { GameMode,GameSnapshot } from '../lib/types'
 
 export function Expression({value}:{value:string}){return <div className="expression" aria-label={value}>{value.split(/([+×÷−=])/).map((part,i)=><span className={/[+×÷−=]/.test(part)?'operator':''} key={i}>{part}</span>)}</div>}
 export function phaseTitle(state:string){if(state==='REVEAL')return 'TIME IS UP';if(state==='WINNER')return 'ROUND WINNER';if(state==='GRACE_PERIOD')return 'FINAL ANSWERS';if(state==='PAUSED')return 'GAME PAUSED';return 'SOLVE IT'}
+const modeNames:Record<GameMode,string>={MATH_CHALLENGE:'MATH CHALLENGE',GUESS_THE_FLAG:'GUESS THE COUNTRY',GUESS_THE_CAREER:'CAREER CHALLENGE',GUESS_THE_PLAYER:'GUESS THE PLAYER',GUESS_THE_CLUB:'GUESS THE CLUB'}
+type CareerRow={club:string;officialClub?:string;startYear?:number;endYear?:number;loan?:boolean;crest?:string|null}
+
+function ContentCanvas({snapshot,revealed}:{snapshot:GameSnapshot;revealed:boolean}){
+  let content:Record<string,unknown>={};try{content=JSON.parse(snapshot.contentJson||'{}')}catch{content={}}
+  if(snapshot.gameMode==='MATH_CHALLENGE')return <><Expression value={snapshot.prompt||'GET READY'}/><div className={`answer-slot ${revealed?'revealed':''}`}><span>=</span><strong>{revealed?snapshot.answer:'?'}</strong></div></>
+  if(snapshot.gameMode==='GUESS_THE_CAREER'){
+    const entries=(content.entries as CareerRow[]|undefined)??[]
+    return <div className="career-canvas"><div className="career-grid">{entries.map((entry,index)=><div className="career-row" key={`${entry.club}-${index}`}>{entry.crest?<img src={entry.crest} alt=""/>:<span className="club-fallback">{entry.club.slice(0,2).toUpperCase()}</span>}<div><b>{entry.club}</b><small>{entry.startYear??'?'}–{entry.endYear??'NOW'}{entry.loan?' · LOAN':''}</small></div></div>)}</div><strong className="game-question">{snapshot.prompt}</strong>{revealed&&<div className="text-reveal">{snapshot.answer}</div>}</div>
+  }
+  return <div className="visual-canvas">{snapshot.assetPath?<motion.img key={snapshot.assetPath} src={snapshot.assetPath} alt="Game visual" initial={{opacity:0,scale:.92}} animate={{opacity:1,scale:1}}/>:<div className="missing-visual">ASSET UNAVAILABLE</div>}<strong className="game-question">{snapshot.prompt}</strong>{revealed&&<div className="text-reveal">{snapshot.answer}</div>}</div>
+}
 
 export function LiveOverlay(){
   const {snapshot,connected}=useGameState();const {seconds,progress}=useCountdown(snapshot);useGameAudio(snapshot,seconds)
   if(!snapshot)return <div className="live-stage"><div className="live-loader"><span/>Connecting to BrainRush…</div></div>
   const revealed=Boolean(snapshot.answer);const danger=snapshot.state==='COUNTDOWN'&&seconds<=3
-  return <div className={`live-stage event-${snapshot.specialEvent.toLowerCase()}`} style={{paddingTop:snapshot.overlaySettings.safeAreaTop,paddingBottom:snapshot.overlaySettings.safeAreaBottom}}>
+  return <div className={`live-stage event-${snapshot.specialEvent.toLowerCase()} mode-${snapshot.gameMode.toLowerCase()}`} style={{paddingTop:snapshot.overlaySettings.safeAreaTop,paddingBottom:snapshot.overlaySettings.safeAreaBottom}}>
     <div className="ambient ambient-one"/><div className="ambient ambient-two"/><div className="noise"/>
     <header className="live-header">
-      <div className="live-brand"><span className="brand-icon"><Zap fill="currentColor"/></span><div><b>BRAINRUSH</b><small>LIVE MATH BATTLE</small></div></div>
+      <div className="live-brand"><span className="brand-icon"><Zap fill="currentColor"/></span><div><b>BRAINRUSH</b><small>LIVE GAME SHOW</small></div></div>
       <div className="live-status">{snapshot.demoMode?<><span className="demo-dot"/>DEMO MODE</>:<><Radio size={17}/>LIVE</>}</div>
     </header>
     <main className="challenge">
-      <motion.div key={snapshot.roundNumber} initial={{opacity:0,y:-20}} animate={{opacity:1,y:0}} className="challenge-meta"><span>CHALLENGE #{String(snapshot.roundNumber).padStart(4,'0')}</span><span className="difficulty">{snapshot.difficulty}</span></motion.div>
+      <motion.div key={snapshot.roundNumber} initial={{opacity:0,y:-20}} animate={{opacity:1,y:0}} className="challenge-meta"><span>{modeNames[snapshot.gameMode]??snapshot.gameMode} · #{String(snapshot.roundNumber).padStart(4,'0')}</span><span className="difficulty">{snapshot.difficulty}</span></motion.div>
       <AnimatePresence mode="wait"><motion.div key={`${snapshot.roundNumber}-${snapshot.state}`} className="question-card" initial={{opacity:0,scale:.97}} animate={{opacity:1,scale:1}} exit={{opacity:0,scale:1.02}} transition={{duration:.35}}>
-        <div className="card-glint"/><p className="phase-title">{phaseTitle(snapshot.state)}</p>
-        <Expression value={snapshot.prompt||'GET READY'}/>
-        <div className={`answer-slot ${revealed?'revealed':''}`}><span>=</span><strong>{revealed?snapshot.answer:'?'}</strong></div>
+        <div className="card-glint"/><p className="phase-title">{snapshot.state==='QUESTION'&&snapshot.gameMode!=='MATH_CHALLENGE'?modeNames[snapshot.gameMode]:phaseTitle(snapshot.state)}</p>
+        <ContentCanvas snapshot={snapshot} revealed={revealed}/>
         {revealed&&<motion.p className="explanation" initial={{opacity:0,y:10}} animate={{opacity:1,y:0}}>{snapshot.explanation}</motion.p>}
       </motion.div></AnimatePresence>
       <section className={`timer-panel ${danger?'danger':''}`}>

@@ -1,6 +1,6 @@
 # BrainRush Live
 
-BrainRush Live è un gioco matematico verticale 9:16 per YouTube Live e OBS. Il backend Java è l'unica autorità per round, finestre temporali, soluzioni e punteggi; React visualizza snapshot versionati ricevuti via WebSocket. La modalità DEMO funziona senza credenziali Google e usa la stessa pipeline delle risposte reali.
+BrainRush Live è una piattaforma multigioco verticale 9:16 per YouTube Live e OBS. Include `MATH_CHALLENGE`, `GUESS_THE_FLAG`, `GUESS_THE_CAREER`, `GUESS_THE_PLAYER` e `GUESS_THE_CLUB`, tutte governate dallo stesso motore server-authoritative. React visualizza snapshot versionati ricevuti via WebSocket; la modalità DEMO funziona senza credenziali Google e usa la stessa pipeline delle risposte reali.
 
 ## Avvio rapido su Windows 11
 
@@ -21,7 +21,38 @@ Si apre `http://localhost:8080/live`. Il pannello è su `http://localhost:8080/a
 - `scripts/`: sviluppo locale.
 - `data/`, `logs/`, `backups/`: dati runtime ignorati da Git.
 
-Pagine: `/live`, `/admin`, `/leaderboard`, `/settings`, `/analytics`, `/demo`.
+Pagine: `/live`, `/admin`, `/content`, `/leaderboard`, `/settings`, `/analytics`, `/demo`.
+
+## Game Manager e rotazione
+
+Nel pannello `/admin` la sezione Game Manager consente di selezionare una o più modalità, applicare la modifica al round successivo oppure immediatamente e scegliere rotazione sequenziale, casuale, a blocchi, pesata o pianificata. Il backend salva modalità, pesi, dimensione dei blocchi, timezone, schedule e intervallo anti-ripetizione in SQLite; non è necessario riavviare OBS o cambiare URL.
+
+La configurazione predefinita dello scheduler usa `Europe/Rome` ed è compatibile con ora legale/solare tramite `ZoneId`. Lo schedule JSON accetta elementi come:
+
+```json
+[{"days":["MONDAY","TUESDAY"],"start":"08:00","end":"12:00","mode":"MATH_CHALLENGE"}]
+```
+
+La pagina `/content` mostra i conteggi effettivi di giocatori, carriere, foto, club, stemmi e bandiere. I contenuti privi di asset valido vengono esclusi automaticamente dalle modalità visive.
+
+## Dataset e importazione
+
+Il repository contiene attualmente:
+
+- 195 Stati sovrani con SVG locale e risposte inglesi/italiane/alternative;
+- 655 calciatori reali verificati;
+- 5.358 periodi di carriera senior, inclusi prestiti e ritorni allo stesso club;
+- 1.538 club nel database locale, di cui 322 con stemma locale riutilizzabile;
+- 72 fotografie locali con licenza verificata. L’obiettivo di 600 foto non è ancora raggiunto.
+
+Per rigenerare i dati:
+
+```bat
+import-flags.bat
+import-football-data.bat
+```
+
+L’importatore calcistico scarica la release pubblica OpenFootballBase-Data, usa DuckDB CLI, deduplica per QID, conserva revisioni Wikipedia e produce un report in `data/reports/football-import-report.json`. Gli asset Wikimedia sono accettati soltanto con licenza esplicita compatibile; retry, backoff, hash SHA-256 e ripresa dai file già scaricati sono integrati. Vedere [docs/DATASETS.md](docs/DATASETS.md).
 
 ## Comandi manuali
 
@@ -72,7 +103,7 @@ Creare una live non in elenco in YouTube Studio, abilitare la chat, scegliere la
 
 Stati: `WAITING → QUESTION → COUNTDOWN → GRACE_PERIOD → REVEAL → WINNER → LEADERBOARD → NEXT_ROUND`; `PAUSED` conserva la sessione. Le categorie procedurali includono addizione, sottrazione, moltiplicazione, divisione esatta, precedenza, parentesi, equazioni, numero mancante, sequenze, percentuali e logica numerica. Le domande usano una struttura AST descrittiva e non `eval()`.
 
-Punteggio: 100 XP corretti, bonus 50/30/15 ai primi tre, streak 3/5/10, Golden ×2, Boss ×3 e bonus Expert. I vincoli database impediscono premi doppi anche con consegne concorrenti.
+Punteggio base: EASY 100, MEDIUM 150, HARD 200, EXPERT 300 XP; bonus 50/30/15 ai primi tre, streak 3/5/10, Golden ×2 e Boss ×3. I vincoli database impediscono premi doppi. Dopo una risposta errata è consentito riprovare entro la finestra e nel rispetto dell’antispam; dopo la prima risposta corretta non vengono assegnati altri punti allo stesso giocatore nel round.
 
 ## Backup e conservazione
 
@@ -81,12 +112,14 @@ Eseguire preferibilmente `stop.bat`, poi `backup.bat`. Il backup copia database 
 ## Test verificati
 
 ```text
-Backend JUnit: 6 test superati
+Backend JUnit: 10 test superati
 Frontend Vitest: 2 test superati
 Build Vite production: superata
+Verifica runtime cinque modalità: superata
+Verifica visuale 1080×1920: superata
 ```
 
-Coprono generazione per tutte le categorie, non ripetizione immediata, formati numerici equivalenti, rifiuto del testo conversazionale, comando `!answer`, punteggi/rank/streak/moltiplicatori e rendering degli operatori. Vedere la sezione limitazioni per i test ancora mancanti.
+Coprono generazione matematica, formati numerici equivalenti, normalizzazione Unicode, accenti, comando `!answer`, errori Damerau-Levenshtein controllati, punteggi/rank/streak/moltiplicatori, rotazione a blocchi, sequenziale e schedulata e rendering degli operatori. La prova runtime ha validato tutte le cinque modalità, occultamento soluzione, asset HTTP 200, risposte corrette e rotazione completa. Il layout è stato ispezionato a 1080×1920 senza scrollbar, inclusa una carriera con 12 club.
 
 ## Risoluzione problemi
 
@@ -101,9 +134,12 @@ Coprono generazione per tutte le categorie, non ripetizione immediata, formati n
 
 - `streamList` gRPC non è ancora implementato: è attivo il fallback ufficiale `list` conforme al polling interval.
 - L'interfaccia OAuth è esposta via API e documentata, ma il pulsante completo “Connect YouTube” nella UI Settings è ancora da collegare.
-- Classifiche giornaliera/settimanale, badge persistenti, esportazione CSV, restore configurazioni e cancellazione privacy sono presenti nel modello/UI ma non hanno ancora tutti gli endpoint operativi.
+- I preset personalizzati, la votazione della modalità, l’Overlay Designer completo e le operazioni CRUD del Content Manager non sono ancora completi; `/content` espone oggi la dashboard sanitaria reale.
+- Classifiche separate mensili/per-modalità, badge persistenti, esportazione CSV e cancellazione privacy non hanno ancora tutti gli endpoint operativi.
+- Le varianti Career (progressiva, reverse, missing club, logos only), le trasformazioni fotografiche e gli eventi World Tour/Football Marathon non sono ancora implementati.
+- Sono disponibili 72 fotografie locali verificate, non le 600 richieste: MediaWiki ha confermato 624 metadati compatibili ma ha limitato il download massivo con HTTP 429. Lo script riprende senza duplicare e rispetta il backoff.
 - Lo storico analytics temporale non viene inventato: il grafico resta a zero finché non viene aggiunta l'aggregazione time-series.
-- Non sono stati ancora eseguiti Playwright, test di reconnessione WebSocket, recovery da crash o test contro una live YouTube reale (richiedono credenziali/canale).
+- Non sono stati eseguiti test Playwright automatici; è stata eseguita una verifica browser equivalente a 1080×1920. Mancano test automatici completi di reconnessione WebSocket e una prova contro una live YouTube reale (richiede credenziali/canale).
 - Il recupero startup chiude in sicurezza una sessione incompleta e ne crea una nuova in DEMO; non riprende a metà countdown.
 
 ## Riferimenti ufficiali

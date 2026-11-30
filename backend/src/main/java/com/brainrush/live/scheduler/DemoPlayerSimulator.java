@@ -20,8 +20,14 @@ public class DemoPlayerSimulator {
         var random=ThreadLocalRandom.current();if(random.nextDouble()>.72)return;
         int index=random.nextInt(NAMES.length);if(!answered.add(index))return;
         var active=engine.activeRound().orElse(null);if(active==null)return;
-        BigDecimal expected=new BigDecimal(active.getQuestion().getAnswer());boolean correct=random.nextDouble()<.68;
-        String text=correct?formatVariant(expected,index):expected.add(BigDecimal.valueOf(random.nextInt(1,8))).toPlainString();
+        var question=active.getQuestion();boolean correct=random.nextDouble()<.68;
+        String text;
+        if(question.getGameMode()==GameMode.MATH_CHALLENGE){
+            BigDecimal expected=new BigDecimal(question.getAnswer());
+            text=correct?formatVariant(expected,index):expected.add(BigDecimal.valueOf(random.nextInt(1,8))).toPlainString();
+        }else{
+            text=correct?question.getAnswer():"definitely-not-the-answer";
+        }
         String id="demo-r"+round+"-p"+index+"-"+UUID.randomUUID();
         var message=new ChatMessage(id,"DEMO","demo-player-"+index,NAMES[index],text,Instant.now());processor.process(message);
         if(random.nextDouble()<.04)processor.process(message);

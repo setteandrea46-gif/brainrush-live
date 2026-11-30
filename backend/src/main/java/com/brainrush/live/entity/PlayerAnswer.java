@@ -4,7 +4,7 @@ import jakarta.persistence.*;
 import java.time.Instant;
 
 @Entity
-@Table(name="player_answer", uniqueConstraints={@UniqueConstraint(columnNames="message_id"),@UniqueConstraint(columnNames={"round_id","player_id"})})
+@Table(name="player_answer", uniqueConstraints=@UniqueConstraint(columnNames="message_id"))
 public class PlayerAnswer {
     @Id @GeneratedValue(strategy=GenerationType.IDENTITY) private Long id;
     @ManyToOne(fetch=FetchType.LAZY, optional=false) @JoinColumn(name="round_id") private GameRound round;

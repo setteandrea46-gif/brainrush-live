@@ -3,6 +3,8 @@
 *.db-*
 data/*
 !data/.gitkeep
+!data/reports/
+!data/reports/*.json
 logs/
 backups/
 tokens/

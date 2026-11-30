@@ -1,0 +1,8 @@
+{
+  "generatedAt": "2026-11-30T09:49:38.294Z",
+  "countries": 195,
+  "flags": 195,
+  "source": "https://raw.githubusercontent.com/mledoze/countries/master/countries.json",
+  "assetSource": "https://github.com/lipis/flag-icons",
+  "failures": []
+}

@@ -15,7 +15,7 @@ public class SecurityConfig {
         return http.csrf(csrf->csrf.disable()).cors(Customizer.withDefaults())
                 .authorizeHttpRequests(auth->auth
                         .requestMatchers("/api/youtube/oauth/callback").permitAll()
-                        .requestMatchers("/admin","/settings","/analytics","/api/admin/**","/api/settings/**","/api/analytics/**","/actuator/**").hasRole("ADMIN")
+                        .requestMatchers("/admin","/settings","/analytics","/content","/api/admin/**","/api/settings/**","/api/analytics/**","/actuator/**").hasRole("ADMIN")
                         .requestMatchers("/api/youtube/**").hasRole("ADMIN")
                         .anyRequest().permitAll())
                 .httpBasic(Customizer.withDefaults()).build();

@@ -5,7 +5,9 @@ echo [BrainRush] Verifica prerequisiti...
 where java >nul 2>nul || (echo Java 21 non trovato.& exit /b 1)
 where node >nul 2>nul || (echo Node.js non trovato.& exit /b 1)
 where npm >nul 2>nul || (echo npm non trovato.& exit /b 1)
-java -version 2>&1 | findstr /R /C:"version \"21" >nul || (echo E' richiesto Java 21.& exit /b 1)
+for /f "tokens=3" %%J in ('java -version 2^>^&1 ^| findstr /i "version"') do set "BRAINRUSH_JAVA_VERSION=%%~J"
+for /f "tokens=1 delims=." %%M in ("%BRAINRUSH_JAVA_VERSION%") do set "BRAINRUSH_JAVA_MAJOR=%%M"
+if not "%BRAINRUSH_JAVA_MAJOR%"=="21" (echo E' richiesto Java 21. Versione rilevata: %BRAINRUSH_JAVA_VERSION%& exit /b 1)
 if not exist logs mkdir logs
 if not exist data mkdir data
 if not exist backups mkdir backups

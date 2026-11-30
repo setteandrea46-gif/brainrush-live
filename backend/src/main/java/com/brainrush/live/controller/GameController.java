@@ -15,10 +15,12 @@ public class GameController {
     public GameController(GameEngineService engine,LeaderboardService leaderboards,AnswerProcessingService answers){this.engine=engine;this.leaderboards=leaderboards;this.answers=answers;}
     @GetMapping("/public/snapshot") public GameSnapshot snapshot(){return engine.current();}
     @GetMapping("/public/leaderboard") public List<LeaderboardEntry> leaderboard(){return leaderboards.overall(engine.source());}
+    @GetMapping("/admin/game/current") public AdminCurrent adminCurrent(){return new AdminCurrent(engine.current(),engine.currentAnswer());}
     @PostMapping("/demo/message") public AnswerResult demoMessage(@RequestBody ManualMessage request){return answers.process(new ChatMessage("manual-"+UUID.randomUUID(),"DEMO",request.playerId()==null?"manual-player":request.playerId(),request.displayName()==null?"Manual Player":request.displayName(),request.text(),Instant.now()));}
     @PostMapping("/admin/game/{action}") public ResponseEntity<GameSnapshot> action(@PathVariable String action){
         var result=switch(action.toLowerCase()){case "start"->engine.start();case "pause"->engine.pause();case "resume"->engine.resume();case "stop"->engine.stop();case "skip"->engine.skip();default->null;};
         return result==null?ResponseEntity.badRequest().build():ResponseEntity.ok(result);
     }
     public record ManualMessage(String playerId,String displayName,String text){}
+    public record AdminCurrent(GameSnapshot snapshot,String correctAnswer){}
 }
