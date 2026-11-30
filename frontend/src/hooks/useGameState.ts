@@ -13,8 +13,8 @@ export function useGameState(){
     let alive=true
     const accept=(next:GameSnapshot)=>{if(alive&&next.version>version.current){version.current=next.version;setSnapshot(next)}}
     if(import.meta.env.VITE_STATIC_DEMO==='true'){
-      const startedAt=Date.now()
-      const publish=()=>accept(createStaticDemoSnapshot(startedAt,Date.now()))
+      const startedAt=Date.now();let localVersion=0
+      const publish=()=>accept({...createStaticDemoSnapshot(startedAt,Date.now()),version:++localVersion})
       publish();const timer=window.setInterval(publish,250)
       return()=>{alive=false;window.clearInterval(timer)}
     }
