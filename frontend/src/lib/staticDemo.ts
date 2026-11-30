@@ -2,11 +2,10 @@ import type { GameMode,GameSnapshot } from './types'
 
 const base=import.meta.env.BASE_URL.replace(/\/$/,'')
 const asset=(path:string)=>`${base}${path}`
-const modes:GameMode[]=['MATH_CHALLENGE','GUESS_THE_FLAG','GUESS_THE_CAREER','GUESS_THE_PLAYER','GUESS_THE_CLUB']
 const leaderboard=[
-  {playerId:1,displayName:'NovaBrain',xp:2450,wins:8,streak:5,accuracy:91,level:10,levelName:'Brain Master'},
-  {playerId:2,displayName:'QuizPilot',xp:2180,wins:6,streak:3,accuracy:87,level:9,levelName:'Challenger'},
-  {playerId:3,displayName:'MathFox',xp:1940,wins:5,streak:4,accuracy:84,level:8,levelName:'Challenger'}
+  {playerId:1,displayName:'NovaBrain',profileImageUrl:null,xp:2450,wins:8,streak:5,accuracy:91,level:10,levelName:'Brain Master'},
+  {playerId:2,displayName:'QuizPilot',profileImageUrl:null,xp:2180,wins:6,streak:3,accuracy:87,level:9,levelName:'Challenger'},
+  {playerId:3,displayName:'MathFox',profileImageUrl:null,xp:1940,wins:5,streak:4,accuracy:84,level:8,levelName:'Challenger'}
 ]
 
 const content:Record<GameMode,{prompt:string;answer:string;explanation:string;assetPath:string|null;json:Record<string,unknown>}>=
@@ -25,7 +24,7 @@ const content:Record<GameMode,{prompt:string;answer:string;explanation:string;as
 
 export function createStaticDemoSnapshot(startedAt:number,now:number):GameSnapshot{
   const roundDuration=14000,round=Math.floor((now-startedAt)/roundDuration),elapsed=(now-startedAt)%roundDuration
-  const gameMode=modes[round%modes.length],item=content[gameMode],revealed=elapsed>=10000
+  const gameMode:GameMode='MATH_CHALLENGE',item=content[gameMode],revealed=elapsed>=10000
   const phaseStart=startedAt+round*roundDuration+(revealed?10000:0)
   return {version:Math.floor((now-startedAt)/200),sessionId:'github-pages-showcase',state:revealed?'REVEAL':'COUNTDOWN',roundNumber:round+1,gameMode,
     prompt:item.prompt,category:gameMode,difficulty:['EASY','MEDIUM','HARD','EXPERT'][round%4],answer:revealed?item.answer:null,

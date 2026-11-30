@@ -21,7 +21,7 @@ function ContentCanvas({snapshot,revealed}:{snapshot:GameSnapshot;revealed:boole
 }
 
 export function LiveOverlay(){
-  const {snapshot,connected}=useGameState();const {seconds,progress}=useCountdown(snapshot);useGameAudio(snapshot,seconds)
+  const {snapshot,connected,answerFeed}=useGameState();const {seconds,progress}=useCountdown(snapshot);useGameAudio(snapshot,seconds)
   if(!snapshot)return <div className="live-stage"><div className="live-loader"><span/>Connecting to BrainRush…</div></div>
   const revealed=Boolean(snapshot.answer);const danger=snapshot.state==='COUNTDOWN'&&seconds<=3
   return <div className={`live-stage event-${snapshot.specialEvent.toLowerCase()} mode-${snapshot.gameMode.toLowerCase()}`} style={{paddingTop:snapshot.overlaySettings.safeAreaTop,paddingBottom:snapshot.overlaySettings.safeAreaBottom}}>
@@ -43,9 +43,10 @@ export function LiveOverlay(){
         <div className="ticks">{Array.from({length:12},(_,i)=><i key={i}/>)}</div>
       </section>
       <div className="chat-cta"><MessageCircle/><div><span>TYPE YOUR ANSWER</span><strong>IN THE CHAT</strong></div><Sparkles className="cta-spark"/></div>
+      <div className="answer-popups"><AnimatePresence>{answerFeed.slice(0,4).map(a=><motion.div key={a.sequence} className={`answer-popup ${a.correct?`correct place-${a.rank}`:'wrong'}`} initial={{opacity:0,x:80,scale:.9}} animate={{opacity:1,x:0,scale:1}} exit={{opacity:0,x:60}}>{a.profileImageUrl?<img src={a.profileImageUrl} alt="" referrerPolicy="no-referrer"/>:<span>{a.displayName.slice(0,1)}</span>}<b>{a.displayName}</b><strong>{a.correct?`✓ +${a.points}`:'✕'}</strong></motion.div>)}</AnimatePresence>{answerFeed.length>4&&<div className="answer-overflow">+{answerFeed.length-4} OTHER PLAYERS</div>}</div>
     </main>
     <footer className="live-footer">
-      {snapshot.overlaySettings.showTopThree&&<div className="podium glass"><div className="panel-label"><Trophy size={16}/>TOP BRAINS</div>{snapshot.leaderboard.slice(0,3).map((p,index)=><div className="rank-row" key={p.playerId}><span className={`rank rank-${index+1}`}>{index+1}</span><b>{p.displayName}</b><strong>{p.xp.toLocaleString()} XP</strong></div>)}{snapshot.leaderboard.length===0&&<p className="empty-row">Waiting for the first challenger…</p>}</div>}
+      {snapshot.overlaySettings.showTopThree&&<div className="podium glass"><div className="panel-label"><Trophy size={16}/>TOP BRAINS</div>{snapshot.leaderboard.slice(0,5).map((p,index)=><motion.div layout className="rank-row live-rank-row" key={p.playerId}><span className={`rank rank-${index+1}`}>{index+1}</span>{p.profileImageUrl?<img className="live-rank-avatar" src={p.profileImageUrl} alt="" referrerPolicy="no-referrer"/>:<span className="live-rank-avatar fallback">{p.displayName.slice(0,1)}</span>}<b>{p.displayName}</b><motion.strong key={p.xp} initial={{scale:1.4}} animate={{scale:1}}>{p.xp.toLocaleString()} PT</motion.strong></motion.div>)}{snapshot.leaderboard.length===0&&<p className="empty-row">Waiting for the first challenger…</p>}</div>}
       <div className="footer-grid">
         {snapshot.overlaySettings.showLastWinner&&<div className="mini-card glass"><Crown/><span>LAST WINNER</span><strong>{snapshot.winner?.displayName??'—'}</strong></div>}
         {snapshot.overlaySettings.showBonus&&<div className="mini-card glass"><Zap/><span>ROUND BONUS</span><strong>{snapshot.specialEvent==='NONE'?'STANDARD':snapshot.specialEvent}</strong></div>}

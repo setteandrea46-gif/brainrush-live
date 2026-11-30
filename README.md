@@ -1,5 +1,13 @@
 # BrainRush Live
 
+## Controllo manuale definitivo
+
+BrainRush non cambia più gioco automaticamente. Apri `http://localhost:8080/admin`, scegli una sola modalità e premi **PLAY**. Il backend continua a generare domande esclusivamente per quella modalità finché non premi **PAUSA**, **STOP** oppure selezioni un altro gioco e premi nuovamente **PLAY**. STOP arresta il gioco ma non OBS e non la diretta YouTube.
+
+La dashboard italiana include anteprima verticale, soluzione riservata all'amministratore, controlli del round, configurazione persistente di countdown/tolleranza/punteggi, feed delle risposte, classifica e stato OAuth YouTube. I punteggi predefiniti sono 7/5/3/1; un errore vale zero e lo stesso spettatore può riprovare.
+
+La modalità LIVE usa `authorDetails.channelId`, `displayName` e `profileImageUrl` dell'API ufficiale. Il fallback `liveChatMessages.list` rispetta `pollingIntervalMillis`; OAuth e selezione della live non vengono riavviati quando cambia il gioco. L'integrazione reale deve essere verificata con credenziali e una live non in elenco del proprietario del canale.
+
 BrainRush Live è una piattaforma multigioco verticale 9:16 per YouTube Live e OBS. Include `MATH_CHALLENGE`, `GUESS_THE_FLAG`, `GUESS_THE_CAREER`, `GUESS_THE_PLAYER` e `GUESS_THE_CLUB`, tutte governate dallo stesso motore server-authoritative. React visualizza snapshot versionati ricevuti via WebSocket; la modalità DEMO funziona senza credenziali Google e usa la stessa pipeline delle risposte reali.
 
 ## Avvio rapido su Windows 11

@@ -30,5 +30,7 @@ public class GameRound {
     public Instant getAnswerOpenedAt(){return answerOpenedAt;} public Instant getAnswerClosesAt(){return answerClosesAt;}
     public void transition(GameState next){state=next.name();}
     public void openAnswers(Instant opened, Instant closes){answerOpenedAt=opened;answerClosesAt=closes;}
+    public void extendAnswers(long seconds){if(answerClosesAt!=null)answerClosesAt=answerClosesAt.plusSeconds(seconds);}
+    public void specialEvent(SpecialEvent event){specialEvent=event.name();}
     public void end(Instant at){endedAt=at;}
 }

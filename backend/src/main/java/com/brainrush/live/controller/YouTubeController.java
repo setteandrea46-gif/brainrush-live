@@ -12,6 +12,7 @@ public class YouTubeController {
     @GetMapping("/broadcasts") public List<YouTubeOAuthService.Broadcast> broadcasts(){return oauth.broadcasts();}
     @PostMapping("/select") public void select(@RequestBody Selection selection){oauth.select(selection.liveChatId());}
     @GetMapping("/status") public Map<String,Object> status(){return oauth.status();}
+    @PostMapping("/reconnect") public void reconnect(){oauth.reconnect();}
     @DeleteMapping("/disconnect") public void disconnect(){oauth.disconnect();}
     public record Selection(String liveChatId){}
 }

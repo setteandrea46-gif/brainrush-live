@@ -33,6 +33,8 @@ public class GameConfigurationService {
 
     @Transactional public void applyPending(){var configuration=load();configuration.applyPending(Instant.now());repository.save(configuration);}
     public Set<GameMode> activeModes(){return readModes(load().getActiveModesJson());}
+    public GameMode selectedMode(){return activeModes().stream().findFirst().orElse(GameMode.MATH_CHALLENGE);}
+    @Transactional public GameManagerConfig select(GameMode mode){var c=load();c.update(write(Set.of(mode)),null,RotationStrategy.SEQUENTIAL.name(),1,"{}","[]",c.getTimezone(),c.getMinimumRepeatGap(),false,Instant.now());return toDto(repository.save(c));}
     public GameConfiguration entity(){return load();}
 
     private String validZone(String zone){try{java.time.ZoneId.of(zone);return zone;}catch(Exception ignored){return "Europe/Rome";}}

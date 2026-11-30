@@ -29,7 +29,7 @@ public class DemoPlayerSimulator {
             text=correct?question.getAnswer():"definitely-not-the-answer";
         }
         String id="demo-r"+round+"-p"+index+"-"+UUID.randomUUID();
-        var message=new ChatMessage(id,"DEMO","demo-player-"+index,NAMES[index],text,Instant.now());processor.process(message);
+        var message=new ChatMessage(id,"DEMO","demo-player-"+index,NAMES[index],null,text,Instant.now());processor.process(message);
         if(random.nextDouble()<.04)processor.process(message);
     }
     private String formatVariant(BigDecimal answer,int variant){String plain=answer.stripTrailingZeros().toPlainString();return switch(variant%4){case 0->plain;case 1->"+"+plain;case 2->plain+".0";default->plain+",0";};}

@@ -7,6 +7,7 @@ import com.brainrush.live.repository.*;
 import com.brainrush.live.service.LeaderboardService;
 import com.brainrush.live.service.GameRotationService;
 import com.brainrush.live.service.GameConfigurationService;
+import com.brainrush.live.service.RuntimeSettingsService;
 import com.brainrush.live.youtube.YouTubeChatProvider;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
@@ -42,6 +43,7 @@ public class GameEngineService {
     private final YouTubeChatProvider youtubeChat;
     private final ObjectMapper json;
     private final TransactionTemplate transactions;
+    private final RuntimeSettingsService runtimeSettings;
     private final ReentrantLock lock=new ReentrantLock();
     private final AtomicLong version=new AtomicLong();
     private volatile RuntimeState runtime;
@@ -50,14 +52,14 @@ public class GameEngineService {
 
     public GameEngineService(BrainRushProperties properties,GameModeRegistry providers,GameRotationService rotation,GameConfigurationService configurations,GameSessionRepository sessions,
                              QuestionRepository questionRepository,GameRoundRepository rounds,PlayerAnswerRepository answers,ContentUsageHistoryRepository usageHistory,
-                             LeaderboardService leaderboardService,SimpMessagingTemplate messaging,YouTubeChatProvider youtubeChat,ObjectMapper json,PlatformTransactionManager transactionManager){
+                             LeaderboardService leaderboardService,SimpMessagingTemplate messaging,YouTubeChatProvider youtubeChat,ObjectMapper json,PlatformTransactionManager transactionManager,RuntimeSettingsService runtimeSettings){
         this.properties=properties;this.providers=providers;this.rotation=rotation;this.configurations=configurations;this.sessions=sessions;this.questionRepository=questionRepository;
-        this.rounds=rounds;this.answers=answers;this.usageHistory=usageHistory;this.leaderboardService=leaderboardService;this.messaging=messaging;this.youtubeChat=youtubeChat;this.json=json;this.transactions=new TransactionTemplate(transactionManager);
+        this.rounds=rounds;this.answers=answers;this.usageHistory=usageHistory;this.leaderboardService=leaderboardService;this.messaging=messaging;this.youtubeChat=youtubeChat;this.json=json;this.transactions=new TransactionTemplate(transactionManager);this.runtimeSettings=runtimeSettings;
         snapshot=GameSnapshot.waiting(isDemo());
     }
 
     @EventListener(ApplicationReadyEvent.class)
-    public void autoStart(){ restoreOrWait(); if(isDemo()) start(); }
+    public void autoStart(){ restoreOrWait(); }
 
     @Transactional
     public void restoreOrWait(){
@@ -78,20 +80,26 @@ public class GameEngineService {
             nextRound(now);return publish();
         }finally{lock.unlock();}
     }
+    @Transactional public GameSnapshot play(GameMode mode,boolean abortCurrent){
+        lock.lock();try{configurations.select(mode);if(runtime!=null){if(runtime.round!=null)runtime.round.end(Instant.now());runtime.session.end(Instant.now());sessions.save(runtime.session);runtime=null;}return start();}finally{lock.unlock();}
+    }
 
     @Transactional
     public GameSnapshot pause(){
-        lock.lock();try{if(runtime==null||runtime.state==GameState.PAUSED)return snapshot;stateBeforePause=runtime.state;runtime.session.pause();runtime.state=GameState.PAUSED;runtime.phaseStarted=Instant.now();runtime.phaseEnds=null;sessions.save(runtime.session);return publish();}finally{lock.unlock();}
+        lock.lock();try{if(runtime==null||runtime.state==GameState.PAUSED)return snapshot;stateBeforePause=runtime.state;runtime.pausedRemaining=runtime.phaseEnds==null?0:Math.max(0,Duration.between(Instant.now(),runtime.phaseEnds).toMillis());runtime.session.pause();runtime.state=GameState.PAUSED;runtime.phaseStarted=Instant.now();runtime.phaseEnds=null;sessions.save(runtime.session);return publish();}finally{lock.unlock();}
     }
     @Transactional
     public GameSnapshot resume(){
-        lock.lock();try{if(runtime==null||runtime.state!=GameState.PAUSED)return snapshot;runtime.session.resume();runtime.state=stateBeforePause==GameState.PAUSED?GameState.QUESTION:stateBeforePause;runtime.phaseStarted=Instant.now();runtime.phaseEnds=runtime.phaseStarted.plusSeconds(duration(runtime.state));sessions.save(runtime.session);return publish();}finally{lock.unlock();}
+        lock.lock();try{if(runtime==null||runtime.state!=GameState.PAUSED)return snapshot;runtime.session.resume();runtime.state=stateBeforePause==GameState.PAUSED?GameState.QUESTION:stateBeforePause;runtime.phaseStarted=Instant.now();runtime.phaseEnds=runtime.phaseStarted.plusMillis(Math.max(250,runtime.pausedRemaining));sessions.save(runtime.session);return publish();}finally{lock.unlock();}
     }
     @Transactional
     public GameSnapshot stop(){
         lock.lock();try{if(runtime!=null){runtime.session.end(Instant.now());sessions.save(runtime.session);runtime=null;}snapshot=GameSnapshot.waiting(isDemo());return publish();}finally{lock.unlock();}
     }
     @Transactional public GameSnapshot skip(){lock.lock();try{if(runtime!=null)nextRound(Instant.now());return publish();}finally{lock.unlock();}}
+    @Transactional public GameSnapshot reveal(){lock.lock();try{if(runtime!=null&&runtime.round!=null)transition(GameState.REVEAL,Instant.now());return publish();}finally{lock.unlock();}}
+    @Transactional public GameSnapshot extraTime(){lock.lock();try{if(runtime!=null&&runtime.phaseEnds!=null&&(runtime.state==GameState.COUNTDOWN||runtime.state==GameState.GRACE_PERIOD)){runtime.phaseEnds=runtime.phaseEnds.plusSeconds(10);runtime.round.extendAnswers(10);rounds.save(runtime.round);}return publish();}finally{lock.unlock();}}
+    @Transactional public GameSnapshot doublePoints(){lock.lock();try{if(runtime!=null&&runtime.round!=null){runtime.round.specialEvent(SpecialEvent.GOLDEN);rounds.save(runtime.round);}return publish();}finally{lock.unlock();}}
 
     @Scheduled(fixedDelay=250)
     public void tick(){
@@ -121,9 +129,9 @@ public class GameEngineService {
 
     private void nextRound(Instant now){
         int number=runtime.session.nextRound();sessions.save(runtime.session);
-        var difficulty=Difficulty.values()[(number-1)%Difficulty.values().length];
-        var event=eventFor(number);if(event==SpecialEvent.EXPERT||event==SpecialEvent.BOSS)difficulty=Difficulty.EXPERT;
-        var mode=rotation.next(now);var excluded=new HashSet<>(usageHistory.recentContentIds(configurations.current().minimumRepeatGap()));
+        var difficulty=runtimeSettings.current().getDifficulty();
+        var event=SpecialEvent.NONE;
+        var mode=configurations.selectedMode();var excluded=new HashSet<>(usageHistory.recentContentIds(configurations.current().minimumRepeatGap()));
         GameQuestionData generated;
         try{generated=providers.provider(mode).generate(difficulty,excluded);}catch(Exception ex){
             log.error("Provider {} failed, falling back to Math Challenge: {}",mode,ex.getMessage());mode=GameMode.MATH_CHALLENGE;generated=providers.provider(mode).generate(difficulty,excluded);
@@ -132,12 +140,12 @@ public class GameEngineService {
         var round=rounds.save(new GameRound(runtime.session,question,number,event,now));
         usageHistory.save(new ContentUsageHistory(mode,generated.contentId(),round,now));
         runtime=new RuntimeState(runtime.session,round,GameState.QUESTION,now,now.plusSeconds(duration(GameState.QUESTION)),null);
-        var open=runtime.phaseEnds;var close=open.plusSeconds(properties.game().countdownSeconds()+properties.game().gracePeriodSeconds());
+        var open=runtime.phaseEnds;var close=open.plusSeconds(runtimeSettings.current().getCountdownSeconds()+runtimeSettings.current().getGraceSeconds());
         round.openAnswers(open,close);rounds.save(round);
     }
 
     private SpecialEvent eventFor(int round){if(round%25==0)return SpecialEvent.BOSS;if(round%properties.game().goldenEveryRounds()==0)return SpecialEvent.GOLDEN;if(round%properties.game().expertEveryRounds()==0)return SpecialEvent.EXPERT;return SpecialEvent.NONE;}
-    private long duration(GameState state){return switch(state){case QUESTION->properties.game().questionIntroSeconds();case COUNTDOWN->properties.game().countdownSeconds();case GRACE_PERIOD->properties.game().gracePeriodSeconds();case REVEAL->properties.game().revealSeconds();case WINNER->properties.game().winnerSeconds();case LEADERBOARD->properties.game().leaderboardSeconds();case NEXT_ROUND->properties.game().nextRoundSeconds();default->86400;};}
+    private long duration(GameState state){var s=runtimeSettings.current();return switch(state){case QUESTION->properties.game().questionIntroSeconds();case COUNTDOWN->s.getCountdownSeconds();case GRACE_PERIOD->s.getGraceSeconds();case REVEAL->s.getRevealSeconds();case WINNER->properties.game().winnerSeconds();case LEADERBOARD->properties.game().leaderboardSeconds();case NEXT_ROUND->properties.game().nextRoundSeconds();default->86400;};}
     private LeaderboardEntry findWinner(){
         return answers.findByRoundIdOrderByReceivedAtAsc(runtime.round.getId()).stream().filter(PlayerAnswer::isCorrect).findFirst()
                 .flatMap(a->leaderboardService.overall(source()).stream().filter(e->e.playerId()==a.getPlayer().getId()).findFirst()).orElse(null);
@@ -156,7 +164,7 @@ public class GameEngineService {
         else{
             var q=runtime.round==null?null:runtime.round.getQuestion();
             boolean reveal=runtime.state==GameState.REVEAL||runtime.state==GameState.WINNER||runtime.state==GameState.LEADERBOARD||runtime.state==GameState.NEXT_ROUND;
-            var board=leaderboardService.overall(source()).stream().limit(10).toList();
+            var board=leaderboardService.overall(source()).stream().limit(runtimeSettings.current().getLeaderboardSize()).toList();
             snapshot=new GameSnapshot(version.incrementAndGet(),runtime.session.getPublicId(),runtime.state,runtime.session.getCurrentRoundNumber(),q==null?GameMode.MATH_CHALLENGE:q.getGameMode(),q==null?"":q.getPrompt(),q==null?"":q.getCategory(),q==null?"":q.getDifficulty(),reveal&&q!=null?q.getAnswer():null,reveal&&q!=null?q.getExplanation():null,q==null?null:q.getAssetPath(),q==null?"{}":reveal?q.getRevealPayloadJson():q.getPublicPayloadJson(),now,runtime.phaseStarted,runtime.phaseEnds,runtime.round==null?SpecialEvent.NONE:runtime.round.getSpecialEvent(),isDemo(),isDemo()||"CONNECTED".equals(connectionStatus()),connectionStatus(),runtime.round==null?0:answers.countByRoundId(runtime.round.getId()),runtime.winner,board,OverlaySettings.defaults());
         }
         messaging.convertAndSend("/topic/game",snapshot);return snapshot;
@@ -164,7 +172,7 @@ public class GameEngineService {
     private String connectionStatus(){return isDemo()?"MOCK_CONNECTED":youtubeChat.status();}
     private String write(Object value){try{return json.writeValueAsString(value);}catch(Exception ex){throw new IllegalStateException(ex);}}
     private static final class RuntimeState{
-        final GameSession session;final GameRound round;GameState state;Instant phaseStarted;Instant phaseEnds;LeaderboardEntry winner;
+        final GameSession session;final GameRound round;GameState state;Instant phaseStarted;Instant phaseEnds;LeaderboardEntry winner;long pausedRemaining;
         RuntimeState(GameSession s,GameRound r,GameState state,Instant started,Instant ends,LeaderboardEntry winner){this.session=s;this.round=r;this.state=state;this.phaseStarted=started;this.phaseEnds=ends;this.winner=winner;}
     }
 }

@@ -10,6 +10,7 @@ public class Player {
     @Column(name="external_id", nullable=false) private String externalId;
     @Column(name="display_name", nullable=false) private String displayName;
     @Column(nullable=false) private String source;
+    @Column(name="profile_image_url") private String profileImageUrl;
     @Column(nullable=false) private boolean banned;
     @Column(name="created_at", nullable=false) private Instant createdAt;
     @Column(name="last_seen_at", nullable=false) private Instant lastSeenAt;
@@ -23,8 +24,10 @@ public class Player {
     public String getExternalId() { return externalId; }
     public String getDisplayName() { return displayName; }
     public String getSource() { return source; }
+    public String getProfileImageUrl(){return profileImageUrl;}
     public boolean isBanned() { return banned; }
     public Instant getLastSeenAt() { return lastSeenAt; }
     public void seenAs(String name, Instant at) { this.displayName = name; this.lastSeenAt = at; }
+    public void seenAs(String name,String profileImageUrl,Instant at){seenAs(name,at);if(profileImageUrl!=null&&!profileImageUrl.isBlank())this.profileImageUrl=profileImageUrl;}
     public void setBanned(boolean banned) { this.banned = banned; }
 }
