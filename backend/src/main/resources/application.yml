@@ -1,0 +1,68 @@
+server:
+  address: ${APP_HOST:127.0.0.1}
+  port: ${APP_PORT:8080}
+  compression:
+    enabled: true
+spring:
+  application:
+    name: brainrush-live
+  config:
+    import: optional:file:../.env[.properties]
+  datasource:
+    url: jdbc:sqlite:${DATABASE_PATH:../data/brainrush.db}
+    driver-class-name: org.sqlite.JDBC
+    hikari:
+      maximum-pool-size: 1
+      connection-timeout: 30000
+      connection-init-sql: PRAGMA foreign_keys=ON; PRAGMA busy_timeout=10000; PRAGMA journal_mode=WAL;
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none
+    database-platform: org.hibernate.community.dialect.SQLiteDialect
+    properties:
+      hibernate:
+        jdbc.time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    mixed: true
+  web:
+    resources:
+      static-locations: classpath:/static/
+      cache.period: 0
+management:
+  endpoints.web.exposure.include: health,info,metrics
+  endpoint.health.show-details: when_authorized
+logging:
+  file:
+    name: ../logs/brainrush.log
+  logback:
+    rollingpolicy:
+      max-file-size: 10MB
+      max-history: 14
+      total-size-cap: 250MB
+brainrush:
+  mode: ${GAME_MODE:DEMO}
+  admin:
+    username: ${ADMIN_USERNAME:admin}
+    password: ${ADMIN_PASSWORD:change-me-before-exposing}
+  game:
+    question-intro-seconds: 2
+    countdown-seconds: 20
+    grace-period-seconds: 3
+    reveal-seconds: 5
+    winner-seconds: 4
+    leaderboard-seconds: 4
+    next-round-seconds: 1
+    golden-every-rounds: 10
+    expert-every-rounds: 7
+    allow-negative: true
+    allow-decimals: false
+  youtube:
+    client-id: ${YOUTUBE_CLIENT_ID:}
+    client-secret: ${YOUTUBE_CLIENT_SECRET:}
+    redirect-uri: ${YOUTUBE_REDIRECT_URI:http://localhost:8080/api/youtube/oauth/callback}
+    live-chat-id: ${YOUTUBE_LIVE_CHAT_ID:}
+    bot-messages-enabled: ${YOUTUBE_BOT_MESSAGES_ENABLED:false}
+    token-encryption-key: ${TOKEN_ENCRYPTION_KEY:}

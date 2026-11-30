@@ -1,0 +1,5 @@
+export type GameState='WAITING'|'QUESTION'|'COUNTDOWN'|'GRACE_PERIOD'|'REVEAL'|'WINNER'|'LEADERBOARD'|'NEXT_ROUND'|'PAUSED'
+export type SpecialEvent='NONE'|'GOLDEN'|'EXPERT'|'SPEED'|'BOSS'
+export interface LeaderboardEntry {playerId:number;displayName:string;xp:number;wins:number;streak:number;accuracy:number;level:number;levelName:string}
+export interface OverlaySettings {showTopThree:boolean;showLastWinner:boolean;showBonus:boolean;showAnswerCount:boolean;safeAreaTop:number;safeAreaBottom:number;muted:boolean;masterVolume:number;effectsVolume:number}
+export interface GameSnapshot {version:number;sessionId:string;state:GameState;roundNumber:number;prompt:string;category:string;difficulty:string;answer:string|null;explanation:string|null;serverTime:string;phaseStartedAt:string;phaseEndsAt:string|null;specialEvent:SpecialEvent;demoMode:boolean;competitive:boolean;connectionStatus:string;answersReceived:number;winner:LeaderboardEntry|null;leaderboard:LeaderboardEntry[];overlaySettings:OverlaySettings}
