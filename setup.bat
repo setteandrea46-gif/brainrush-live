@@ -11,6 +11,12 @@ if not "%BRAINRUSH_JAVA_MAJOR%"=="21" (echo E' richiesto Java 21. Versione rilev
 if not exist logs mkdir logs
 if not exist data mkdir data
 if not exist backups mkdir backups
+if not exist tools mkdir tools
+if not exist tools\cloudflared.exe (
+  echo [BrainRush] Download Cloudflare Tunnel ufficiale...
+  powershell -NoProfile -ExecutionPolicy Bypass -Command "Invoke-WebRequest -UseBasicParsing 'https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe' -OutFile 'tools\cloudflared.exe'" || (echo Download cloudflared fallito.& exit /b 1)
+)
+tools\cloudflared.exe --version || (echo cloudflared.exe non valido.& exit /b 1)
 echo [BrainRush] Installazione frontend...
 pushd frontend
 call npm ci || (popd & exit /b 1)
@@ -22,5 +28,5 @@ set "MAVEN_USER_HOME=%CD%\.m2-cache"
 call mvnw.cmd -Dmaven.repo.local=.m2-cache test package || (popd & exit /b 1)
 popd
 echo.
-echo Setup completato. Avvia con start-demo.bat
+echo Setup completato. Avvia con start-tiktok.bat, start-youtube.bat o start-demo.bat
 endlocal

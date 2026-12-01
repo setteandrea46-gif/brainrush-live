@@ -73,3 +73,6 @@ brainrush:
   tik-finity:
     url: ${TIKFINITY_WS_URL:ws://127.0.0.1:21213/}
     auto-connect: ${TIKFINITY_AUTO_CONNECT:false}
+  public-gateway:
+    port: ${PUBLIC_GATEWAY_PORT:8090}
+    cloudflared-path: ${CLOUDFLARED_PATH:../tools/cloudflared.exe}

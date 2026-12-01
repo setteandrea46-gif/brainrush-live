@@ -1,0 +1,9 @@
+package com.brainrush.live.security;
+import com.brainrush.live.config.BrainRushProperties;import org.junit.jupiter.api.*;import org.springframework.mock.web.*;import jakarta.servlet.*;import java.util.concurrent.atomic.AtomicBoolean;import static org.assertj.core.api.Assertions.*;import static org.mockito.Mockito.*;
+class PublicOverlayGatewayFilterTest{
+ private PublicOverlayGatewayFilter filter;
+ @BeforeEach void setup(){var props=mock(BrainRushProperties.class);when(props.publicGateway()).thenReturn(new BrainRushProperties.PublicGateway(8090,"cloudflared.exe"));filter=new PublicOverlayGatewayFilter(props);}
+ @Test void allowsOnlyOverlayReadSurface()throws Exception{for(String path:new String[]{"/live","/index.html","/assets/app.js","/api/public/snapshot","/api/public/leaderboard","/ws"}){var called=new AtomicBoolean();var request=new MockHttpServletRequest("GET",path);request.setLocalPort(8090);var response=new MockHttpServletResponse();filter.doFilter(request,response,(req,res)->called.set(true));assertThat(called).as(path).isTrue();}}
+ @Test void hidesAdminControlsAndPrematureAnswer()throws Exception{for(String path:new String[]{"/admin","/api/admin/game/current","/api/tikfinity/status","/settings","/actuator/health","/api/public/future-accidental-endpoint"}){var called=new AtomicBoolean();var request=new MockHttpServletRequest("GET",path);request.setLocalPort(8090);var response=new MockHttpServletResponse();filter.doFilter(request,response,(req,res)->called.set(true));assertThat(called).as(path).isFalse();assertThat(response.getStatus()).isEqualTo(404);}}
+ @Test void rejectsWritesEvenToPublicPaths()throws Exception{var request=new MockHttpServletRequest("POST","/api/public/snapshot");request.setLocalPort(8090);var response=new MockHttpServletResponse();filter.doFilter(request,response,(req,res)->fail("must not pass"));assertThat(response.getStatus()).isEqualTo(404);}
+}

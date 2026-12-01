@@ -45,7 +45,8 @@ public class AnswerProcessingService {
         try{answers.save(answer);}catch(DataIntegrityViolationException ex){return AnswerResult.rejected("DUPLICATE_CONCURRENT");}
         stat.record(correct,elapsed,xp,correct&&rank==1,Instant.now());statistics.save(stat);
         var display=runtimeSettings.current();
-        if(correct||display.isShowWrongAnswers())messaging.convertAndSend("/topic/answers",new AnswerFeedEvent(sequence.incrementAndGet(),player.getId(),player.getDisplayName(),display.isShowProfileImages()?player.getProfileImageUrl():null,correct,xp,rank,sanitizeAnswer(message.text()),message.publishedAt()));
+        // Public answer animations must never reveal the winning text before the REVEAL phase.
+        if(correct||display.isShowWrongAnswers())messaging.convertAndSend("/topic/answers",new AnswerFeedEvent(sequence.incrementAndGet(),player.getId(),player.getDisplayName(),display.isShowProfileImages()?player.getProfileImageUrl():null,correct,xp,rank,correct?"":sanitizeAnswer(message.text()),message.publishedAt()));
         engine.publish();
         return new AnswerResult(true,correct,xp,correct?"CORRECT":"WRONG");
     }

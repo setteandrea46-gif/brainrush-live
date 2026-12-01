@@ -12,7 +12,7 @@ import org.springframework.security.web.SecurityFilterChain;
 @Configuration
 public class SecurityConfig {
     @Bean SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
-        return http.csrf(csrf->csrf.disable()).cors(Customizer.withDefaults())
+        return http.csrf(csrf->csrf.disable()).cors(Customizer.withDefaults()).headers(headers->headers.frameOptions(frame->frame.disable()))
                 .authorizeHttpRequests(auth->auth
                         .requestMatchers("/api/youtube/oauth/callback").permitAll()
                         .requestMatchers("/admin","/settings","/analytics","/content","/api/admin/**","/api/settings/**","/api/analytics/**","/actuator/**").hasRole("ADMIN")

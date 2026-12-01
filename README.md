@@ -86,11 +86,15 @@ Per sviluppo simultaneo: `powershell -ExecutionPolicy Bypass -File scripts\dev.p
 2. Lascia attiva l'Event API locale sulla porta predefinita `21213`.
 3. Esegui `start-tiktok.bat`, apri `/admin`, seleziona **TikTok** e premi **Connetti TikFinity**.
 4. La dashboard distingue **WebSocket connesso** da **chat verificata**: il secondo indicatore diventa attivo soltanto dopo un vero commento `chat`.
-5. Seleziona un gioco e premi PLAY. In TikTok LIVE Studio aggiungi `http://localhost:8080/live` come sorgente Link 1080×1920; se Link non è disponibile, usa l'acquisizione finestra del browser aperto su `/live`.
+5. Seleziona un gioco e premi PLAY.
+6. Nella dashboard premi **Copia link TikTok LIVE Studio**. BrainRush avvia un Quick Tunnel gratuito, verifica l'URL HTTPS e lo copia negli appunti.
+7. In TikTok LIVE Studio aggiungi una sorgente **Link** 1080×1920 e incolla l'URL `https://…trycloudflare.com/live` copiato. Non usare l'indirizzo GitHub Pages: quello è soltanto l'anteprima statica.
+
+TikTok LIVE Studio 1.40.2 rifiuta l'origine HTTP locale nel campo Link. BrainRush mantiene quindi due origini separate: `127.0.0.1:8080` per dashboard e controlli locali, `127.0.0.1:8090` per il gateway pubblico filtrato. Cloudflare espone esclusivamente la seconda porta tramite HTTPS. Il gateway accetta soltanto `GET/HEAD` per `/live`, asset statici, `/api/public/snapshot`, `/api/public/leaderboard` e handshake WebSocket `/ws`; ogni dashboard, endpoint amministrativo, comando o soluzione non ancora rivelata restituisce 404.
 
 Il socket è configurabile con `TIKFINITY_WS_URL`. BrainRush legge soltanto gli eventi `chat`: regali, like, follow e subscribe non sono risposte. Il payload documentato da TikFinity è `{ "event": "chat", "data": {...} }`; ID, username, nickname, foto, commento, message ID e timestamp vengono usati quando forniti. Le classifiche TikTok, YouTube e Demo restano separate per piattaforma e ID stabile.
 
-TikFinity deve essere in esecuzione sullo stesso PC. Un WebSocket aperto non prova da solo che TikFinity sia collegato a una LIVE: verifica l'indicatore dei commenti con un messaggio reale. Le funzioni e i limiti gratuiti possono cambiare; consulta la pagina Event API del provider. BrainRush non estrae chiavi streaming e non avvia automaticamente una trasmissione pubblica.
+TikFinity deve essere in esecuzione sullo stesso PC. Un WebSocket aperto non prova da solo che TikFinity sia collegato a una LIVE: verifica l'indicatore dei commenti con un messaggio reale. Il [Quick Tunnel di Cloudflare](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) non richiede account o dominio, [supporta WebSocket](https://developers.cloudflare.com/cloudflare-one/faq/cloudflare-tunnels-faq/), ha un massimo documentato di 200 richieste contemporanee e non offre SLA; l'indirizzo cambia quando il tunnel viene riavviato. BrainRush non estrae chiavi streaming e non avvia automaticamente una trasmissione pubblica.
 
 ### Matematica e timer
 
