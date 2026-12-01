@@ -26,7 +26,7 @@ public class GameRuntimeSettings {
     public int getLeaderboardSize(){return leaderboardSize;} public boolean isShowWrongAnswers(){return showWrongAnswers;} public boolean isShowProfileImages(){return showProfileImages;} public boolean isAudioEnabled(){return audioEnabled;}
     public Difficulty getDifficulty(){try{return Difficulty.valueOf(difficulty);}catch(Exception e){return Difficulty.MEDIUM;}} public Instant getUpdatedAt(){return updatedAt;}
     public void update(int countdown,int reveal,int grace,int first,int second,int third,int other,int size,boolean wrong,boolean profiles,boolean audio,Difficulty level){
-        countdownSeconds=clamp(countdown,5,120);revealSeconds=clamp(reveal,2,30);graceSeconds=clamp(grace,0,30);firstPoints=clamp(first,0,1000);secondPoints=clamp(second,0,1000);thirdPoints=clamp(third,0,1000);otherPoints=clamp(other,0,1000);leaderboardSize=clamp(size,3,10);showWrongAnswers=wrong;showProfileImages=profiles;audioEnabled=audio;difficulty=(level==null?Difficulty.MEDIUM:level).name();updatedAt=Instant.now();
+        countdownSeconds=40;revealSeconds=5;graceSeconds=0;firstPoints=clamp(first,0,1000);secondPoints=clamp(second,0,1000);thirdPoints=clamp(third,0,1000);otherPoints=clamp(other,0,1000);leaderboardSize=clamp(size,3,10);showWrongAnswers=wrong;showProfileImages=profiles;audioEnabled=audio;difficulty=(level==null?Difficulty.MEDIUM:level).name();updatedAt=Instant.now();
     }
     private int clamp(int value,int min,int max){return Math.max(min,Math.min(max,value));}
 }

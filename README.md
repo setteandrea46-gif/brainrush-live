@@ -1,12 +1,12 @@
 # BrainRush Live
 
-## Controllo manuale definitivo
+## TikTok, YouTube e controllo manuale
 
 BrainRush non cambia più gioco automaticamente. Apri `http://localhost:8080/admin`, scegli una sola modalità e premi **PLAY**. Il backend continua a generare domande esclusivamente per quella modalità finché non premi **PAUSA**, **STOP** oppure selezioni un altro gioco e premi nuovamente **PLAY**. STOP arresta il gioco ma non OBS e non la diretta YouTube.
 
-La dashboard italiana include anteprima verticale, soluzione riservata all'amministratore, controlli del round, configurazione persistente di countdown/tolleranza/punteggi, feed delle risposte, classifica e stato Streamer.bot. I punteggi predefiniti sono 7/5/3/1; un errore vale zero e lo stesso spettatore può riprovare.
+La dashboard italiana include anteprima verticale, soluzione riservata all'amministratore, controlli del round, piattaforma TikTok/YouTube/Demo, feed delle risposte e classifica. Ogni round usa sempre **40 secondi di risposta + 5 secondi di soluzione**, senza schermate o ritardi intermedi. I punteggi predefiniti sono 7/5/3/1; un errore vale zero e lo stesso spettatore può riprovare.
 
-La modalità LIVE riceve `YouTube.Message` dal server WebSocket locale di Streamer.bot. L'evento fornisce identificativo YouTube stabile, nome, fotografia, testo, ID e timestamp del messaggio; BrainRush li inoltra alla stessa pipeline transazionale di risposte, punteggi, animazioni e classifica. Non servono Google Cloud né OAuth in BrainRush.
+La modalità LIVE supporta due provider locali: TikFinity (`ws://127.0.0.1:21213/`) per gli eventi TikTok `chat`, e Streamer.bot (`ws://127.0.0.1:8081/`) per `YouTube.Message`. Entrambi usano la stessa pipeline transazionale di risposte, punteggi, profili, animazioni e classifica. Non servono Google Cloud né OAuth in BrainRush.
 
 BrainRush Live è una piattaforma multigioco verticale 9:16 per YouTube Live e OBS. Include `MATH_CHALLENGE`, `GUESS_THE_FLAG`, `GUESS_THE_CAREER`, `GUESS_THE_PLAYER` e `GUESS_THE_CLUB`, tutte governate dallo stesso motore server-authoritative. React visualizza snapshot versionati ricevuti via WebSocket; la modalità DEMO resta separata dai dati reali.
 
@@ -17,6 +17,7 @@ Prerequisiti: Java 21 LTS, Node.js 20+ (testato con 24), npm 10+ e connessione I
 ```bat
 setup.bat
 start-demo.bat
+rem oppure: start-tiktok.bat / start-youtube.bat
 ```
 
 Si apre `http://localhost:8080/live`. Il pannello è su `http://localhost:8080/admin`; credenziali predefinite locali: `admin` / `change-me-before-exposing`. Modificarle in `.env` prima di qualsiasi esposizione di rete. Arresto: `stop.bat`.
@@ -78,6 +79,22 @@ java -jar target\brainrush-live-1.0.0-SNAPSHOT.jar
 Per sviluppo simultaneo: `powershell -ExecutionPolicy Bypass -File scripts\dev.ps1`.
 
 ## Configurazione
+
+### TikFinity e TikTok LIVE Studio
+
+1. Installa e avvia l'app desktop TikFinity, configura il tuo `@handle` TikTok e collegala alla diretta già avviata.
+2. Lascia attiva l'Event API locale sulla porta predefinita `21213`.
+3. Esegui `start-tiktok.bat`, apri `/admin`, seleziona **TikTok** e premi **Connetti TikFinity**.
+4. La dashboard distingue **WebSocket connesso** da **chat verificata**: il secondo indicatore diventa attivo soltanto dopo un vero commento `chat`.
+5. Seleziona un gioco e premi PLAY. In TikTok LIVE Studio aggiungi `http://localhost:8080/live` come sorgente Link 1080×1920; se Link non è disponibile, usa l'acquisizione finestra del browser aperto su `/live`.
+
+Il socket è configurabile con `TIKFINITY_WS_URL`. BrainRush legge soltanto gli eventi `chat`: regali, like, follow e subscribe non sono risposte. Il payload documentato da TikFinity è `{ "event": "chat", "data": {...} }`; ID, username, nickname, foto, commento, message ID e timestamp vengono usati quando forniti. Le classifiche TikTok, YouTube e Demo restano separate per piattaforma e ID stabile.
+
+TikFinity deve essere in esecuzione sullo stesso PC. Un WebSocket aperto non prova da solo che TikFinity sia collegato a una LIVE: verifica l'indicatore dei commenti con un messaggio reale. Le funzioni e i limiti gratuiti possono cambiare; consulta la pagina Event API del provider. BrainRush non estrae chiavi streaming e non avvia automaticamente una trasmissione pubblica.
+
+### Matematica e timer
+
+Math Challenge genera espressioni di calcolo mentale con precedenze, operatori combinati, divisioni esatte, parentesi, parentesi annidate semplici, percentuali, potenze, radici esatte, equazioni, numeri mancanti, sequenze e scorciatoie di calcolo. MEDIUM è il livello predefinito. Il risultato viene costruito insieme all'espressione tramite dati strutturati, senza `eval`.
 
 Copiare `.env.example` in `.env`. Spring importa realmente `../.env` quando il processo parte dalla cartella `backend`, come fanno gli script. Le variabili principali sono `APP_PORT`, `DATABASE_PATH`, `GAME_MODE`, credenziali admin e `STREAMERBOT_WS_URL`. `APP_HOST` resta `127.0.0.1` per impostazione predefinita.
 

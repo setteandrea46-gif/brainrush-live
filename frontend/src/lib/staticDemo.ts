@@ -11,12 +11,12 @@ const leaderboard=[
 ]
 
 const math:DemoContent[]=[
-  {prompt:'29 − 3 × 6',answer:'11',explanation:'3 × 6 = 18 · 29 − 18 = 11',assetPath:null,json:{}},
-  {prompt:'48 ÷ 6 + 17',answer:'25',explanation:'48 ÷ 6 = 8 · 8 + 17 = 25',assetPath:null,json:{}},
-  {prompt:'8 + 4 × 3 − 2',answer:'18',explanation:'4 × 3 = 12 · 8 + 12 − 2 = 18',assetPath:null,json:{}},
-  {prompt:'(12 + 8) ÷ 4',answer:'5',explanation:'12 + 8 = 20 · 20 ÷ 4 = 5',assetPath:null,json:{}},
-  {prompt:'15% OF 200',answer:'30',explanation:'10% = 20 · 5% = 10 · TOTAL = 30',assetPath:null,json:{}},
-  {prompt:'7 × 9 − 16',answer:'47',explanation:'7 × 9 = 63 · 63 − 16 = 47',assetPath:null,json:{}}
+  {prompt:'56 + 12 × 8',answer:'152',explanation:'12 × 8 = 96 · 56 + 96 = 152',assetPath:null,json:{}},
+  {prompt:'72 ÷ 8 + 14 × 3',answer:'51',explanation:'72 ÷ 8 = 9 · 14 × 3 = 42 · Total = 51',assetPath:null,json:{}},
+  {prompt:'125 − 15 × 6 + 24',answer:'59',explanation:'15 × 6 = 90 · 125 − 90 + 24 = 59',assetPath:null,json:{}},
+  {prompt:'(48 + 72) ÷ 6 × 3',answer:'60',explanation:'48 + 72 = 120 · 120 ÷ 6 × 3 = 60',assetPath:null,json:{}},
+  {prompt:'25% OF 360 + 12 × 4',answer:'138',explanation:'25% of 360 = 90 · 12 × 4 = 48 · Total = 138',assetPath:null,json:{}},
+  {prompt:'15² − 12²',answer:'81',explanation:'225 − 144 = 81',assetPath:null,json:{}}
 ]
 const flags:DemoContent[]=[
   ['it','ITALY','Capital: Rome · Europe'],['br','BRAZIL','Capital: Brasília · South America'],['jp','JAPAN','Capital: Tokyo · Asia'],
@@ -36,16 +36,16 @@ const clubs:DemoContent[]=[
 const content:Record<GameMode,DemoContent[]>={MATH_CHALLENGE:math,GUESS_THE_FLAG:flags,GUESS_THE_CAREER:careers,GUESS_THE_PLAYER:players,GUESS_THE_CLUB:clubs}
 
 export function createStaticDemoSnapshot(fallbackStartedAt:number,now:number):GameSnapshot{
-  const control=readStaticControl(),startedAt=control.changedAt||fallbackStartedAt,roundDuration=14000
+  const control=readStaticControl(),startedAt=control.changedAt||fallbackStartedAt,roundDuration=45000
   const elapsedTotal=Math.max(0,now-startedAt),round=Math.floor(elapsedTotal/roundDuration),elapsed=elapsedTotal%roundDuration
   const gameMode=control.mode,item=content[gameMode][round%content[gameMode].length]
-  const stopped=control.status==='STOPPED',paused=control.status==='PAUSED',revealed=!stopped&&!paused&&elapsed>=10000
+  const stopped=control.status==='STOPPED',paused=control.status==='PAUSED',revealed=!stopped&&!paused&&elapsed>=40000
   const state=stopped?'WAITING':paused?'PAUSED':revealed?'REVEAL':'COUNTDOWN'
-  const phaseStart=startedAt+round*roundDuration+(revealed?10000:0)
+  const phaseStart=startedAt+round*roundDuration+(revealed?40000:0)
   return {version:0,sessionId:'github-pages-showcase',state,roundNumber:round+1,gameMode,
     prompt:stopped?'PRESS PLAY TO START':item.prompt,category:gameMode,difficulty:['EASY','MEDIUM','HARD','EXPERT'][round%4],answer:revealed?item.answer:null,
     explanation:revealed?item.explanation:null,assetPath:stopped?null:item.assetPath,contentJson:stopped?'{}':JSON.stringify(item.json),serverTime:new Date(now).toISOString(),
-    phaseStartedAt:new Date(phaseStart).toISOString(),phaseEndsAt:stopped||paused||revealed?null:new Date(startedAt+round*roundDuration+10000).toISOString(),
+    phaseStartedAt:new Date(phaseStart).toISOString(),phaseEndsAt:stopped||paused?null:new Date(startedAt+round*roundDuration+(revealed?45000:40000)).toISOString(),
     specialEvent:'NONE',demoMode:true,competitive:false,connectionStatus:stopped?'WAITING FOR PLAY':paused?'GAME PAUSED':'PUBLIC DEMO',answersReceived:stopped?0:18+(round%9),
     winner:revealed?leaderboard[round%leaderboard.length]:null,leaderboard:stopped?[]:leaderboard,overlaySettings:{showTopThree:true,showLastWinner:true,showBonus:true,showAnswerCount:true,safeAreaTop:30,safeAreaBottom:30,muted:true,masterVolume:0,effectsVolume:0}}
 }

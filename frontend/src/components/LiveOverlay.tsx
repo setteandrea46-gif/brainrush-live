@@ -23,8 +23,8 @@ function ContentCanvas({snapshot,revealed}:{snapshot:GameSnapshot;revealed:boole
 export function LiveOverlay(){
   const {snapshot,connected,answerFeed}=useGameState();const {seconds,progress}=useCountdown(snapshot);useGameAudio(snapshot,seconds)
   if(!snapshot)return <div className="live-stage"><div className="live-loader"><span/>Connecting to BrainRush…</div></div>
-  const revealed=Boolean(snapshot.answer);const danger=snapshot.state==='COUNTDOWN'&&seconds<=3
-  return <div className={`live-stage event-${snapshot.specialEvent.toLowerCase()} mode-${snapshot.gameMode.toLowerCase()}`} style={{paddingTop:snapshot.overlaySettings.safeAreaTop,paddingBottom:snapshot.overlaySettings.safeAreaBottom}}>
+  const revealed=Boolean(snapshot.answer);const danger=snapshot.state==='COUNTDOWN'&&seconds<=10;const critical=snapshot.state==='COUNTDOWN'&&seconds<=5
+  return <div className={`live-stage event-${snapshot.specialEvent.toLowerCase()} mode-${snapshot.gameMode.toLowerCase()} ${snapshot.overlaySettings.safeAreaBottom>=250?'tiktok-safe':''}`} style={{paddingTop:snapshot.overlaySettings.safeAreaTop,paddingBottom:snapshot.overlaySettings.safeAreaBottom}}>
     <div className="ambient ambient-one"/><div className="ambient ambient-two"/><div className="noise"/>
     <header className="live-header">
       <div className="live-brand"><span className="brand-icon"><Zap fill="currentColor"/></span><div><b>BRAINRUSH</b><small>LIVE GAME SHOW</small></div></div>
@@ -37,8 +37,8 @@ export function LiveOverlay(){
         <ContentCanvas snapshot={snapshot} revealed={revealed}/>
         {revealed&&<motion.p className="explanation" initial={{opacity:0,y:10}} animate={{opacity:1,y:0}}>{snapshot.explanation}</motion.p>}
       </motion.div></AnimatePresence>
-      <section className={`timer-panel ${danger?'danger':''}`}>
-        <div className="timer-copy"><span>{snapshot.state==='GRACE_PERIOD'?'LATENCY GRACE':'TIME LEFT'}</span><strong>{['COUNTDOWN','GRACE_PERIOD'].includes(snapshot.state)?`${seconds}s`:snapshot.state.replace('_',' ')}</strong></div>
+      <section className={`timer-panel ${danger?'danger':''} ${critical?'critical':''}`}>
+        <div className="timer-copy"><span>TIME LEFT</span><strong>{snapshot.state==='COUNTDOWN'?`${seconds}s`:snapshot.state==='REVEAL'?'ANSWER':'—'}</strong></div>
         <div className="timer-track"><motion.div className="timer-fill" animate={{width:`${progress*100}%`}} transition={{duration:.1,ease:'linear'}}/><div className="timer-shine"/></div>
         <div className="ticks">{Array.from({length:12},(_,i)=><i key={i}/>)}</div>
       </section>

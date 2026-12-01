@@ -1,0 +1,7 @@
+package com.brainrush.live.tikfinity;
+import com.fasterxml.jackson.databind.ObjectMapper;import org.junit.jupiter.api.Test;import static org.assertj.core.api.Assertions.*;
+class TikFinityEventMapperTest{
+ private final ObjectMapper json=new ObjectMapper();private final TikFinityEventMapper mapper=new TikFinityEventMapper();
+ @Test void mapsDocumentedFlatChatPayload()throws Exception{var root=json.readTree("{\"event\":\"chat\",\"data\":{\"comment\":\"152\",\"userId\":\"6776663624629974121\",\"uniqueId\":\"alex\",\"nickname\":\"Alex\",\"profilePictureUrl\":\"https://example.test/a.webp\",\"msgId\":\"99\",\"createTime\":\"1700000000000\"}}");var m=mapper.map(root).orElseThrow();assertThat(m.source()).isEqualTo("TIKTOK");assertThat(m.authorChannelId()).isEqualTo("6776663624629974121");assertThat(m.displayName()).isEqualTo("Alex");assertThat(m.text()).isEqualTo("152");assertThat(m.messageId()).isEqualTo("99");}
+ @Test void ignoresGiftsAndAcceptsNestedConnectorShape()throws Exception{assertThat(mapper.map(json.readTree("{\"event\":\"gift\",\"data\":{}}"))).isEmpty();var root=json.readTree("{\"event\":\"chat\",\"data\":{\"content\":\"Italy\",\"common\":{\"msgId\":\"100\"},\"user\":{\"id\":\"42\",\"displayId\":\"mario\",\"nickname\":\"Mario\",\"avatarThumb\":{\"urlList\":[\"https://example.test/m.webp\"]}}}}");assertThat(mapper.map(root).orElseThrow().authorChannelId()).isEqualTo("42");}
+}

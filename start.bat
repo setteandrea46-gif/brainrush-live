@@ -6,7 +6,9 @@ if not exist backend\target\brainrush-live-1.0.0-SNAPSHOT.jar (call setup.bat ||
 if not exist logs mkdir logs
 set APP_HOST=127.0.0.1
 set GAME_MODE=LIVE
-set STREAMERBOT_WS_URL=ws://127.0.0.1:8081/
+set LIVE_PLATFORM=TIKTOK
+set TIKFINITY_WS_URL=ws://127.0.0.1:21213/
+set TIKFINITY_AUTO_CONNECT=true
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$p=Start-Process -FilePath 'java' -ArgumentList '-jar','target\brainrush-live-1.0.0-SNAPSHOT.jar' -WorkingDirectory '%CD%\backend' -WindowStyle Hidden -PassThru; Set-Content -LiteralPath '%CD%\brainrush.pid' -Value $p.Id"
 if errorlevel 1 exit /b 1
 echo BrainRush avviato. Overlay: http://localhost:8080/live

@@ -44,17 +44,18 @@ logging:
       total-size-cap: 250MB
 brainrush:
   mode: ${GAME_MODE:DEMO}
+  live-platform: ${LIVE_PLATFORM:TIKTOK}
   admin:
     username: ${ADMIN_USERNAME:admin}
     password: ${ADMIN_PASSWORD:change-me-before-exposing}
   game:
-    question-intro-seconds: 2
-    countdown-seconds: 20
-    grace-period-seconds: 3
+    question-intro-seconds: 0
+    countdown-seconds: 40
+    grace-period-seconds: 0
     reveal-seconds: 5
-    winner-seconds: 4
-    leaderboard-seconds: 4
-    next-round-seconds: 1
+    winner-seconds: 0
+    leaderboard-seconds: 0
+    next-round-seconds: 0
     golden-every-rounds: 10
     expert-every-rounds: 7
     allow-negative: true
@@ -68,4 +69,7 @@ brainrush:
     token-encryption-key: ${TOKEN_ENCRYPTION_KEY:}
   streamer-bot:
     url: ${STREAMERBOT_WS_URL:ws://127.0.0.1:8081/}
-    auto-connect: ${STREAMERBOT_AUTO_CONNECT:true}
+    auto-connect: ${STREAMERBOT_AUTO_CONNECT:false}
+  tik-finity:
+    url: ${TIKFINITY_WS_URL:ws://127.0.0.1:21213/}
+    auto-connect: ${TIKFINITY_AUTO_CONNECT:false}

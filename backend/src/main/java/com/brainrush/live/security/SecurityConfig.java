@@ -18,6 +18,7 @@ public class SecurityConfig {
                         .requestMatchers("/admin","/settings","/analytics","/content","/api/admin/**","/api/settings/**","/api/analytics/**","/actuator/**").hasRole("ADMIN")
                         .requestMatchers("/api/youtube/**").hasRole("ADMIN")
                         .requestMatchers("/api/streamerbot/**").hasRole("ADMIN")
+                        .requestMatchers("/api/tikfinity/**").hasRole("ADMIN")
                         .anyRequest().permitAll())
                 .httpBasic(Customizer.withDefaults()).build();
     }

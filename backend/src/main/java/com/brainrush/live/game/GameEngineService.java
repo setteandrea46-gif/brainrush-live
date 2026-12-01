@@ -8,7 +8,9 @@ import com.brainrush.live.service.LeaderboardService;
 import com.brainrush.live.service.GameRotationService;
 import com.brainrush.live.service.GameConfigurationService;
 import com.brainrush.live.service.RuntimeSettingsService;
+import com.brainrush.live.service.LivePlatformService;
 import com.brainrush.live.streamerbot.StreamerBotChatProvider;
+import com.brainrush.live.tikfinity.TikFinityChatProvider;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -41,6 +43,8 @@ public class GameEngineService {
     private final LeaderboardService leaderboardService;
     private final SimpMessagingTemplate messaging;
     private final StreamerBotChatProvider streamerBot;
+    private final TikFinityChatProvider tikFinity;
+    private final LivePlatformService livePlatform;
     private final ObjectMapper json;
     private final TransactionTemplate transactions;
     private final RuntimeSettingsService runtimeSettings;
@@ -52,11 +56,12 @@ public class GameEngineService {
 
     public GameEngineService(BrainRushProperties properties,GameModeRegistry providers,GameRotationService rotation,GameConfigurationService configurations,GameSessionRepository sessions,
                              QuestionRepository questionRepository,GameRoundRepository rounds,PlayerAnswerRepository answers,ContentUsageHistoryRepository usageHistory,
-                             LeaderboardService leaderboardService,SimpMessagingTemplate messaging,StreamerBotChatProvider streamerBot,ObjectMapper json,PlatformTransactionManager transactionManager,RuntimeSettingsService runtimeSettings){
+                             LeaderboardService leaderboardService,SimpMessagingTemplate messaging,StreamerBotChatProvider streamerBot,TikFinityChatProvider tikFinity,LivePlatformService livePlatform,ObjectMapper json,PlatformTransactionManager transactionManager,RuntimeSettingsService runtimeSettings){
         this.properties=properties;this.providers=providers;this.rotation=rotation;this.configurations=configurations;this.sessions=sessions;this.questionRepository=questionRepository;
-        this.rounds=rounds;this.answers=answers;this.usageHistory=usageHistory;this.leaderboardService=leaderboardService;this.messaging=messaging;this.streamerBot=streamerBot;this.json=json;this.transactions=new TransactionTemplate(transactionManager);this.runtimeSettings=runtimeSettings;
+        this.rounds=rounds;this.answers=answers;this.usageHistory=usageHistory;this.leaderboardService=leaderboardService;this.messaging=messaging;this.streamerBot=streamerBot;this.tikFinity=tikFinity;this.livePlatform=livePlatform;this.json=json;this.transactions=new TransactionTemplate(transactionManager);this.runtimeSettings=runtimeSettings;
         snapshot=GameSnapshot.waiting(isDemo());
         streamerBot.onStatusChange(this::publish);
+        tikFinity.onStatusChange(this::publish);
     }
 
     @EventListener(ApplicationReadyEvent.class)
@@ -99,7 +104,7 @@ public class GameEngineService {
     }
     @Transactional public GameSnapshot skip(){lock.lock();try{if(runtime!=null)nextRound(Instant.now());return publish();}finally{lock.unlock();}}
     @Transactional public GameSnapshot reveal(){lock.lock();try{if(runtime!=null&&runtime.round!=null)transition(GameState.REVEAL,Instant.now());return publish();}finally{lock.unlock();}}
-    @Transactional public GameSnapshot extraTime(){lock.lock();try{if(runtime!=null&&runtime.phaseEnds!=null&&(runtime.state==GameState.COUNTDOWN||runtime.state==GameState.GRACE_PERIOD)){runtime.phaseEnds=runtime.phaseEnds.plusSeconds(10);runtime.round.extendAnswers(10);rounds.save(runtime.round);}return publish();}finally{lock.unlock();}}
+    @Transactional public GameSnapshot extraTime(){return publish();}
     @Transactional public GameSnapshot doublePoints(){lock.lock();try{if(runtime!=null&&runtime.round!=null){runtime.round.specialEvent(SpecialEvent.GOLDEN);rounds.save(runtime.round);}return publish();}finally{lock.unlock();}}
 
     @Scheduled(fixedDelay=250)
@@ -111,21 +116,16 @@ public class GameEngineService {
 
     private void advance(Instant now){
         switch(runtime.state){
-            case QUESTION -> transition(GameState.COUNTDOWN,now);
-            case COUNTDOWN -> transition(GameState.GRACE_PERIOD,now);
-            case GRACE_PERIOD -> transition(GameState.REVEAL,now);
-            case REVEAL -> transition(GameState.WINNER,now);
-            case WINNER -> transition(GameState.LEADERBOARD,now);
-            case LEADERBOARD -> transition(GameState.NEXT_ROUND,now);
-            case NEXT_ROUND -> nextRound(now);
+            case QUESTION, COUNTDOWN, GRACE_PERIOD -> transition(GameState.REVEAL,now);
+            case REVEAL, WINNER, LEADERBOARD, NEXT_ROUND -> nextRound(now);
             default -> { }
         }
     }
 
     private void transition(GameState next,Instant now){
         runtime.state=next;runtime.phaseStarted=now;runtime.phaseEnds=now.plusSeconds(duration(next));
-        runtime.round.transition(next);if(next==GameState.NEXT_ROUND)runtime.round.end(now);rounds.save(runtime.round);
-        if(next==GameState.WINNER)runtime.winner=findWinner();
+        runtime.round.transition(next);rounds.save(runtime.round);
+        if(next==GameState.REVEAL)runtime.winner=findWinner();
     }
 
     private void nextRound(Instant now){
@@ -140,13 +140,13 @@ public class GameEngineService {
         var question=questionRepository.save(new Question(generated,write(generated.alternatives()),now));
         var round=rounds.save(new GameRound(runtime.session,question,number,event,now));
         usageHistory.save(new ContentUsageHistory(mode,generated.contentId(),round,now));
-        runtime=new RuntimeState(runtime.session,round,GameState.QUESTION,now,now.plusSeconds(duration(GameState.QUESTION)),null);
-        var open=runtime.phaseEnds;var close=open.plusSeconds(runtimeSettings.current().getCountdownSeconds()+runtimeSettings.current().getGraceSeconds());
+        runtime=new RuntimeState(runtime.session,round,GameState.COUNTDOWN,now,now.plusSeconds(40),null);
+        var open=now;var close=now.plusSeconds(40);
         round.openAnswers(open,close);rounds.save(round);
     }
 
     private SpecialEvent eventFor(int round){if(round%25==0)return SpecialEvent.BOSS;if(round%properties.game().goldenEveryRounds()==0)return SpecialEvent.GOLDEN;if(round%properties.game().expertEveryRounds()==0)return SpecialEvent.EXPERT;return SpecialEvent.NONE;}
-    private long duration(GameState state){var s=runtimeSettings.current();return switch(state){case QUESTION->properties.game().questionIntroSeconds();case COUNTDOWN->s.getCountdownSeconds();case GRACE_PERIOD->s.getGraceSeconds();case REVEAL->s.getRevealSeconds();case WINNER->properties.game().winnerSeconds();case LEADERBOARD->properties.game().leaderboardSeconds();case NEXT_ROUND->properties.game().nextRoundSeconds();default->86400;};}
+    private long duration(GameState state){return switch(state){case COUNTDOWN->40;case REVEAL->5;default->0;};}
     private LeaderboardEntry findWinner(){
         return answers.findByRoundIdOrderByReceivedAtAsc(runtime.round.getId()).stream().filter(PlayerAnswer::isCorrect).findFirst()
                 .flatMap(a->leaderboardService.overall(source()).stream().filter(e->e.playerId()==a.getPlayer().getId()).findFirst()).orElse(null);
@@ -155,22 +155,23 @@ public class GameEngineService {
     public GameSnapshot current(){return snapshot;}
     public String currentAnswer(){return runtime==null||runtime.round==null?null:runtime.round.getQuestion().getAnswer();}
     public Optional<GameRound> activeRound(){return Optional.ofNullable(runtime).map(r->r.round);}
-    public boolean answersOpenAt(Instant at){return runtime!=null&&runtime.round!=null&&(runtime.state==GameState.COUNTDOWN||runtime.state==GameState.GRACE_PERIOD)&&!at.isBefore(runtime.round.getAnswerOpenedAt())&&!at.isAfter(runtime.round.getAnswerClosesAt());}
-    public String source(){return isDemo()?"DEMO":"YOUTUBE";}
-    public boolean isDemo(){return "DEMO".equalsIgnoreCase(properties.mode());}
+    public boolean answersOpenAt(Instant at){return runtime!=null&&runtime.round!=null&&runtime.state==GameState.COUNTDOWN&&!at.isBefore(runtime.round.getAnswerOpenedAt())&&!at.isAfter(runtime.round.getAnswerClosesAt());}
+    public String source(){return livePlatform.source();}
+    public boolean isDemo(){return livePlatform.current()==LivePlatformService.Platform.DEMO;}
 
     public GameSnapshot publish(){
         var now=Instant.now();
-        if(runtime==null){snapshot=new GameSnapshot(version.incrementAndGet(),"",GameState.WAITING,0,GameMode.MATH_CHALLENGE,"","","",null,null,null,"{}",now,now,null,SpecialEvent.NONE,isDemo(),isDemo()||"CONNECTED".equals(connectionStatus()),connectionStatus(),0,null,List.of(),OverlaySettings.defaults());}
+        if(runtime==null){snapshot=new GameSnapshot(version.incrementAndGet(),"",GameState.WAITING,0,GameMode.MATH_CHALLENGE,"","","",null,null,null,"{}",now,now,null,SpecialEvent.NONE,isDemo(),isDemo()||"CONNECTED".equals(connectionStatus()),connectionStatus(),0,null,List.of(),overlaySettings());}
         else{
             var q=runtime.round==null?null:runtime.round.getQuestion();
             boolean reveal=runtime.state==GameState.REVEAL||runtime.state==GameState.WINNER||runtime.state==GameState.LEADERBOARD||runtime.state==GameState.NEXT_ROUND;
             var board=leaderboardService.overall(source()).stream().limit(runtimeSettings.current().getLeaderboardSize()).toList();
-            snapshot=new GameSnapshot(version.incrementAndGet(),runtime.session.getPublicId(),runtime.state,runtime.session.getCurrentRoundNumber(),q==null?GameMode.MATH_CHALLENGE:q.getGameMode(),q==null?"":q.getPrompt(),q==null?"":q.getCategory(),q==null?"":q.getDifficulty(),reveal&&q!=null?q.getAnswer():null,reveal&&q!=null?q.getExplanation():null,q==null?null:q.getAssetPath(),q==null?"{}":reveal?q.getRevealPayloadJson():q.getPublicPayloadJson(),now,runtime.phaseStarted,runtime.phaseEnds,runtime.round==null?SpecialEvent.NONE:runtime.round.getSpecialEvent(),isDemo(),isDemo()||"CONNECTED".equals(connectionStatus()),connectionStatus(),runtime.round==null?0:answers.countByRoundId(runtime.round.getId()),runtime.winner,board,OverlaySettings.defaults());
+            snapshot=new GameSnapshot(version.incrementAndGet(),runtime.session.getPublicId(),runtime.state,runtime.session.getCurrentRoundNumber(),q==null?GameMode.MATH_CHALLENGE:q.getGameMode(),q==null?"":q.getPrompt(),q==null?"":q.getCategory(),q==null?"":q.getDifficulty(),reveal&&q!=null?q.getAnswer():null,reveal&&q!=null?q.getExplanation():null,q==null?null:q.getAssetPath(),q==null?"{}":reveal?q.getRevealPayloadJson():q.getPublicPayloadJson(),now,runtime.phaseStarted,runtime.phaseEnds,runtime.round==null?SpecialEvent.NONE:runtime.round.getSpecialEvent(),isDemo(),isDemo()||"CONNECTED".equals(connectionStatus()),connectionStatus(),runtime.round==null?0:answers.countByRoundId(runtime.round.getId()),runtime.winner,board,overlaySettings());
         }
         messaging.convertAndSend("/topic/game",snapshot);return snapshot;
     }
-    private String connectionStatus(){return isDemo()?"MOCK_CONNECTED":streamerBot.status();}
+    private String connectionStatus(){return switch(livePlatform.current()){case DEMO->"MOCK_CONNECTED";case YOUTUBE->streamerBot.status();case TIKTOK->tikFinity.status();};}
+    private OverlaySettings overlaySettings(){return livePlatform.current()==LivePlatformService.Platform.TIKTOK?OverlaySettings.tikTokSafe():OverlaySettings.defaults();}
     private String write(Object value){try{return json.writeValueAsString(value);}catch(Exception ex){throw new IllegalStateException(ex);}}
     private static final class RuntimeState{
         final GameSession session;final GameRound round;GameState state;Instant phaseStarted;Instant phaseEnds;LeaderboardEntry winner;long pausedRemaining;
