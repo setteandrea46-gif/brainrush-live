@@ -21,9 +21,17 @@ function ContentCanvas({snapshot,revealed}:{snapshot:GameSnapshot;revealed:boole
   return <div className="visual-canvas">{snapshot.assetPath?<motion.img key={snapshot.assetPath} src={snapshot.assetPath} alt="Game visual" initial={{opacity:0,scale:.92}} animate={{opacity:1,scale:1}}/>:<div className="missing-visual">ASSET UNAVAILABLE</div>}<strong className="game-question">{snapshot.prompt}</strong>{revealed&&<div className="text-reveal">{snapshot.answer}</div>}</div>
 }
 
-type RenderMetrics={viewportWidth:number;viewportHeight:number;devicePixelRatio:number;canvasWidth:number;canvasHeight:number;scale:number;questionWidth:number;questionHeight:number}
-const emptyMetrics:RenderMetrics={viewportWidth:0,viewportHeight:0,devicePixelRatio:1,canvasWidth:1080,canvasHeight:1920,scale:1,questionWidth:0,questionHeight:0}
+type RenderMetrics={viewportWidth:number;viewportHeight:number;devicePixelRatio:number;canvasWidth:number;canvasHeight:number;scale:number;scaleX:number;scaleY:number;questionWidth:number;questionHeight:number}
+const emptyMetrics:RenderMetrics={viewportWidth:0,viewportHeight:0,devicePixelRatio:1,canvasWidth:1080,canvasHeight:1920,scale:1,scaleX:1,scaleY:1,questionWidth:0,questionHeight:0}
 export const calculateTikTokScale=(viewportWidth:number,viewportHeight:number)=>Math.min(viewportWidth/1080,viewportHeight/1920)
+export const calculateTikTokTransform=(viewportWidth:number,viewportHeight:number)=>{
+  const scale=calculateTikTokScale(viewportWidth,viewportHeight)
+  // TikTok LIVE Studio 1.40 constrains its hidden 1080x1920 Chromium window to
+  // the Windows work-area height (typically 816px). Fill that capture surface;
+  // the scene applies the inverse vertical stretch and restores the 9:16 image.
+  const studioConstrained=viewportWidth>=900&&viewportHeight<1200&&viewportWidth/viewportHeight>1
+  return studioConstrained?{scale,scaleX:viewportWidth/1080,scaleY:viewportHeight/1920}:{scale,scaleX:scale,scaleY:scale}
+}
 
 export function TikTokRenderShell({children}:{children:ReactNode}){
   const host=useRef<HTMLDivElement>(null),canvas=useRef<HTMLDivElement>(null),[metrics,setMetrics]=useState<RenderMetrics>(emptyMetrics)
@@ -31,14 +39,14 @@ export function TikTokRenderShell({children}:{children:ReactNode}){
   useLayoutEffect(()=>{
     const measure=()=>{
       const viewportWidth=document.documentElement.clientWidth||window.innerWidth,viewportHeight=document.documentElement.clientHeight||window.innerHeight
-      const scale=calculateTikTokScale(viewportWidth,viewportHeight),question=canvas.current?.querySelector('.question-card')?.getBoundingClientRect()
-      setMetrics({viewportWidth,viewportHeight,devicePixelRatio:window.devicePixelRatio||1,canvasWidth:1080,canvasHeight:1920,scale,questionWidth:question?question.width/scale:0,questionHeight:question?question.height/scale:0})
+      const transform=calculateTikTokTransform(viewportWidth,viewportHeight),question=canvas.current?.querySelector('.question-card')?.getBoundingClientRect()
+      setMetrics({viewportWidth,viewportHeight,devicePixelRatio:window.devicePixelRatio||1,canvasWidth:1080,canvasHeight:1920,...transform,questionWidth:question?question.width/transform.scaleX:0,questionHeight:question?question.height/transform.scaleY:0})
     }
     measure();const observer=new ResizeObserver(measure),mutations=new MutationObserver(()=>requestAnimationFrame(measure));if(host.current)observer.observe(host.current);if(canvas.current){observer.observe(canvas.current);mutations.observe(canvas.current,{childList:true,subtree:true})}window.addEventListener('resize',measure)
     return()=>{observer.disconnect();mutations.disconnect();window.removeEventListener('resize',measure)}
   },[])
-  const style={'--tiktok-scale':String(metrics.scale)} as CSSProperties
-  return <div ref={host} className="tiktok-render-host" style={style}><div ref={canvas} className="tiktok-render-canvas">{children}</div>{diagnostic&&<aside className="render-diagnostics" data-testid="render-diagnostics"><b>TIKTOK OUTPUT DIAGNOSTICS</b><span>Viewport: {metrics.viewportWidth} × {metrics.viewportHeight}</span><span>DPR: {metrics.devicePixelRatio}</span><span>Canvas: {metrics.canvasWidth} × {metrics.canvasHeight}</span><span>Scale: {metrics.scale.toFixed(4)}</span><span>Question: {Math.round(metrics.questionWidth)} × {Math.round(metrics.questionHeight)}</span></aside>}</div>
+  const style={'--tiktok-scale-x':String(metrics.scaleX),'--tiktok-scale-y':String(metrics.scaleY)} as CSSProperties
+  return <div ref={host} className="tiktok-render-host" style={style}><div ref={canvas} className="tiktok-render-canvas">{children}</div>{diagnostic&&<aside className="render-diagnostics" data-testid="render-diagnostics"><b>TIKTOK OUTPUT DIAGNOSTICS</b><span>Viewport: {metrics.viewportWidth} × {metrics.viewportHeight}</span><span>DPR: {metrics.devicePixelRatio}</span><span>Canvas: {metrics.canvasWidth} × {metrics.canvasHeight}</span><span>Scale: {metrics.scaleX.toFixed(4)} × {metrics.scaleY.toFixed(4)}</span><span>Question: {Math.round(metrics.questionWidth)} × {Math.round(metrics.questionHeight)}</span></aside>}</div>
 }
 
 export function LiveOverlay(){

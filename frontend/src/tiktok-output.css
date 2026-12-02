@@ -1,18 +1,18 @@
 /* TikTok LIVE Studio renderer. The inner surface is always authored at 1080x1920. */
 .feedback-zone{display:contents}
 .tiktok-render-host{position:fixed;inset:0;overflow:hidden;background:#050507;contain:strict}
-.tiktok-render-canvas{position:absolute;left:50%;top:50%;width:1080px;height:1920px;transform:translate(-50%,-50%) scale(var(--tiktok-scale,1));transform-origin:center center;overflow:hidden}
-.tiktok-render-canvas .live-stage{width:1080px;height:1920px;min-width:1080px;min-height:1920px;margin:0;padding:68px 58px 48px;display:grid;grid-template-rows:112px 1212px 456px;gap:12px;overflow:hidden}
+.tiktok-render-canvas{position:absolute;left:50%;top:50%;width:1080px;height:1920px;transform:translate(-50%,-50%) scale(var(--tiktok-scale-x,1),var(--tiktok-scale-y,1));transform-origin:center center;overflow:hidden}
+.tiktok-render-canvas .live-stage{width:1080px;height:1920px;min-width:1080px;min-height:1920px;margin:0;padding:160px 58px 48px;display:grid;grid-template-rows:112px 1160px 416px;gap:12px;overflow:hidden}
 .tiktok-render-canvas .live-header{height:112px;padding:0 0 18px}
 .tiktok-render-canvas .live-brand{gap:20px}
 .tiktok-render-canvas .brand-icon{width:76px;height:76px;border-radius:22px}
 .tiktok-render-canvas .live-brand b{font-size:36px}
 .tiktok-render-canvas .live-brand small{font-size:15px;margin-top:8px}
 .tiktok-render-canvas .live-status{font-size:18px;padding:12px 18px}
-.tiktok-render-canvas .challenge{height:1212px;display:grid;grid-template-rows:58px 732px 144px 114px 108px;gap:14px;min-height:0;position:relative}
+.tiktok-render-canvas .challenge{height:1160px;display:grid;grid-template-rows:58px 680px 144px 114px 108px;gap:14px;min-height:0;position:relative}
 .tiktok-render-canvas .challenge-meta{height:58px;margin:0;font-size:23px}
 .tiktok-render-canvas .difficulty{padding:10px 18px}
-.tiktok-render-canvas .question-card{width:100%;height:732px;min-height:732px;border-radius:48px}
+.tiktok-render-canvas .question-card{width:100%;height:680px;min-height:680px;border-radius:48px}
 .tiktok-render-canvas .phase-title{margin:0 0 34px;font-size:28px}
 .tiktok-render-canvas .expression{max-width:900px;font-size:92px;line-height:1.08;overflow-wrap:normal}
 .tiktok-render-canvas .answer-slot{margin-top:42px;font-size:118px}
@@ -64,10 +64,10 @@
 .tiktok-render-canvas .chat-cta span{font-size:16px}
 .tiktok-render-canvas .chat-cta strong{font-size:38px}
 .tiktok-render-canvas .chat-cta .cta-spark{width:30px}
-.tiktok-render-canvas .live-footer{height:456px;display:grid;grid-template-rows:310px 96px 34px;gap:8px;min-height:0}
-.tiktok-render-canvas .podium{height:310px;padding:22px 34px;border-radius:30px;overflow:hidden}
+.tiktok-render-canvas .live-footer{height:416px;display:grid;grid-template-rows:270px 96px 34px;gap:8px;min-height:0}
+.tiktok-render-canvas .podium{height:270px;padding:18px 34px;border-radius:30px;overflow:hidden}
 .tiktok-render-canvas .panel-label{height:28px;margin:0 0 8px;font-size:15px}
-.tiktok-render-canvas .rank-row{height:48px;padding:4px 0;gap:18px;font-size:17px}
+.tiktok-render-canvas .rank-row{height:42px;padding:3px 0;gap:18px;font-size:16px}
 .tiktok-render-canvas .rank{width:34px;height:34px}
 .tiktok-render-canvas .live-rank-avatar{width:36px;height:36px}
 .tiktok-render-canvas .empty-row{font-size:17px;margin:20px 0}
