@@ -88,7 +88,9 @@ Per sviluppo simultaneo: `powershell -ExecutionPolicy Bypass -File scripts\dev.p
 4. La dashboard distingue **WebSocket connesso** da **chat verificata**: il secondo indicatore diventa attivo soltanto dopo un vero commento `chat`.
 5. Seleziona un gioco e premi PLAY.
 6. Nella dashboard premi **Copia link TikTok LIVE Studio**. BrainRush avvia un Quick Tunnel gratuito, verifica l'URL HTTPS e lo copia negli appunti.
-7. In TikTok LIVE Studio aggiungi una sorgente **Link** 1080×1920 e incolla l'URL `https://…trycloudflare.com/live` copiato. Non usare l'indirizzo GitHub Pages: quello è soltanto l'anteprima statica.
+7. In TikTok LIVE Studio aggiungi una sorgente **Link**, imposta la risoluzione personalizzata **1080×1920** e incolla l'URL `https://…trycloudflare.com/live?output=tiktok` copiato. Ripristina dimensioni e trasformazione della sorgente, senza ingrandimenti manuali: il renderer dedicato produce già un canvas nativo 1080×1920. Non usare l'indirizzo GitHub Pages: quello è soltanto l'anteprima statica.
+
+Il parametro `output=tiktok` attiva un renderer dedicato a TikTok LIVE Studio: tutte le misure sono riferite a un canvas logico fisso 1080×1920 e l'intero canvas viene ridimensionato uniformemente quando la sorgente ha dimensioni diverse. La normale pagina `/live` mantiene invece il layout adattivo destinato a browser e telefono. Per una verifica temporanea del browser integrato si può aggiungere `&debug=layout` al link: appariranno viewport effettiva, device pixel ratio, canvas, fattore di scala e dimensioni della domanda. Rimuovere `debug=layout` prima della diretta.
 
 TikTok LIVE Studio 1.40.2 rifiuta l'origine HTTP locale nel campo Link. BrainRush mantiene quindi due origini separate: `127.0.0.1:8080` per dashboard e controlli locali, `127.0.0.1:8090` per il gateway pubblico filtrato. Cloudflare espone esclusivamente la seconda porta tramite HTTPS. Il gateway accetta soltanto `GET/HEAD` per `/live`, asset statici, `/api/public/snapshot`, `/api/public/leaderboard` e handshake WebSocket `/ws`; ogni dashboard, endpoint amministrativo, comando o soluzione non ancora rivelata restituisce 404.
 

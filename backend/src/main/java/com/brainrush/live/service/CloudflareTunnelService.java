@@ -47,7 +47,7 @@ public class CloudflareTunnelService {
         state="ERROR";
     }
     public synchronized StatusView stop(){var running=process;process=null;if(running!=null&&running.isAlive()){running.destroy();try{if(!running.waitFor(4,TimeUnit.SECONDS))running.destroyForcibly();}catch(InterruptedException ex){Thread.currentThread().interrupt();running.destroyForcibly();}}state="STOPPED";publicBaseUrl="";lastError="";startedAt=null;return view();}
-    public StatusView view(){boolean running=process!=null&&process.isAlive();String overlay=publicBaseUrl.isBlank()?"":publicBaseUrl+"/live";return new StatusView(state,running,"READY".equals(state),"http://127.0.0.1:"+properties.publicGateway().port(),overlay,lastError,startedAt);}
+    public StatusView view(){boolean running=process!=null&&process.isAlive();String overlay=publicBaseUrl.isBlank()?"":publicBaseUrl+"/live?output=tiktok";return new StatusView(state,running,"READY".equals(state),"http://127.0.0.1:"+properties.publicGateway().port(),overlay,lastError,startedAt);}
     @PreDestroy public void shutdown(){stop();}
     public record StatusView(String state,boolean processRunning,boolean ready,String localGatewayUrl,String overlayUrl,String lastError,Instant startedAt){}
 }
