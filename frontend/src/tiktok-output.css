@@ -1,4 +1,6 @@
 /* TikTok LIVE Studio renderer. The inner surface is always authored at 1080x1920. */
+.sound-check{width:min(92%,560px);margin:10vh auto;padding:24px;color:#f5eefb}
+.sound-check-option{display:flex;align-items:center;gap:10px;margin-top:18px}
 .feedback-zone{display:contents}
 .tiktok-render-host{position:fixed;inset:0;overflow:hidden;background:#050507;contain:strict}
 .tiktok-render-canvas{position:absolute;left:50%;top:50%;width:1080px;height:1920px;transform:translate(-50%,-50%) scale(var(--tiktok-scale-x,1),var(--tiktok-scale-y,1));transform-origin:center center;overflow:hidden}

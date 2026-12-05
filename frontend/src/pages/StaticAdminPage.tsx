@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { Flag,FunctionSquare,Layers3,Pause,Play,Radio,Shirt,Square,UserRoundSearch } from 'lucide-react'
 import type { GameMode } from '../lib/types'
 import { readStaticControl,writeStaticControl,type StaticAdminControl } from '../lib/staticControl'
+import { gameModeNames } from '../i18n/live'
 
 const choices=[
-  ['MATH_CHALLENGE','Math Challenge',FunctionSquare],['GUESS_THE_FLAG','Guess the Flag',Flag],['GUESS_THE_CAREER','Guess the Career',Layers3],['GUESS_THE_PLAYER','Guess the Player',UserRoundSearch],['GUESS_THE_CLUB','Guess the Club',Shirt]
+  ['MATH_CHALLENGE',gameModeNames.MATH_CHALLENGE,FunctionSquare],['GUESS_THE_FLAG',gameModeNames.GUESS_THE_FLAG,Flag],['GUESS_THE_CAREER',gameModeNames.GUESS_THE_CAREER,Layers3],['GUESS_THE_PLAYER',gameModeNames.GUESS_THE_PLAYER,UserRoundSearch],['GUESS_THE_CLUB',gameModeNames.GUESS_THE_CLUB,Shirt]
 ] as const
 
 export function StaticAdminPage(){const [control,setControl]=useState<StaticAdminControl>(readStaticControl());

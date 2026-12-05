@@ -22,6 +22,12 @@ rem oppure: start-tiktok.bat / start-youtube.bat
 
 Si apre `http://localhost:8080/live`. Il pannello è su `http://localhost:8080/admin`; credenziali predefinite locali: `admin` / `change-me-before-exposing`. Modificarle in `.env` prima di qualsiasi esposizione di rete. Arresto: `stop.bat`.
 
+### Prova audio prima della diretta
+
+Dal pannello apri **Prova audio**, oppure visita `http://localhost:8080/live?audio=setup`. Premi **Attiva e prova l’audio** per sbloccare la riproduzione nel browser e sentire due note di test. Questa scheda riproduce gli stessi eventi della partita e offre un sottofondo sintetico facoltativo. L’URL della sorgente video rimane `/live?output=tiktok`.
+
+In LIVE Studio tieni silenziati microfono e audio generale del PC. Se la sorgente Link porta già l’audio nel mixer, chiudi la scheda di prova. Se non lo porta, puoi usare la scheda di prova con una cattura audio dedicata all’applicazione, se disponibile nella tua configurazione. In quel caso usa un browser riservato al gioco e verifica nel mixer che il livello si muova durante le due note, prima di trasmettere.
+
 ## Struttura
 
 - `backend/`: Java 21, Spring Boot 3.5, JPA, Security, STOMP WebSocket, Flyway, SQLite.
